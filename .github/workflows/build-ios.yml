@@ -85,6 +85,27 @@ jobs:
           echo "---- Info.plist 关键字段 ----"
           plutil -p "$APP/Info.plist" | grep -E "CFBundle(Identifier|Executable|ShortVersionString|Version|DisplayName)|MinimumOSVersion" || true
 
+      - name: 启动页（白底 + 居中 App 图标）
+        run: |
+          set -uo pipefail
+          APP="build/Payload/AgentCard.app"
+          OUT="$APP/LaunchScreen.storyboardc"
+          if xcrun ibtool --compile "$OUT" App/LaunchScreen.storyboard \
+                 --minimum-deployment-target 15.0 --target-device iphone 2>/tmp/ibtool.log; then
+            echo "启动页 storyboard 编译成功"
+            ls -la "$OUT"
+            /usr/libexec/PlistBuddy -c "Set :UILaunchStoryboardName LaunchScreen" "$APP/Info.plist" 2>/dev/null \
+              || /usr/libexec/PlistBuddy -c "Add :UILaunchStoryboardName string LaunchScreen" "$APP/Info.plist"
+            /usr/libexec/PlistBuddy -c "Delete :UILaunchScreen" "$APP/Info.plist" 2>/dev/null || true
+            echo "---- Info.plist 启动项 ----"
+            /usr/libexec/PlistBuddy -c "Print :UILaunchStoryboardName" "$APP/Info.plist" || true
+          else
+            echo "!! 启动页 storyboard 没编过，退回系统默认（纯白，不影响安装使用）"
+            cat /tmp/ibtool.log || true
+            echo "---- Info.plist 启动项 ----"
+            /usr/libexec/PlistBuddy -c "Print :UILaunchScreen" "$APP/Info.plist" || true
+          fi
+
       - name: 打成未签名 IPA
         run: |
           set -euo pipefail
