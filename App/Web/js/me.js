@@ -11,18 +11,17 @@
   A.screens.me = function () {
     var el = UI.el('div', 'screen pad');
 
-    /* ---------- 当前应用 ---------- */
-    var boxApp = UI.el('div', 'me-row');
+    /* ---------- 当前应用：me.xml boxApp（CardBox padding 14） ---------- */
+    var boxApp = UI.el('div', 'card me-app');
     boxApp.setAttribute('data-t', 'app');
-    boxApp.style.marginTop = '0';
     boxApp.appendChild(UI.el('div', 'lbl2', '当前应用'));
     var tvApp = UI.el('div', 'val2', '—');
     boxApp.appendChild(tvApp);
     boxApp.appendChild(UI.el('div', 'chev', '›'));
     el.appendChild(boxApp);
 
-    /* ---------- 个人资料 ---------- */
-    var head = UI.el('div', 'card me-head');
+    /* ---------- 个人资料：marginTop 10 padding 14 ---------- */
+    var head = UI.el('div', 'card me-head me-card');
     var avatar = UI.el('img');
     avatar.src = 'img/avatar.png';
     head.appendChild(avatar);
@@ -48,14 +47,15 @@
     balance.appendChild(btnLogs);
     el.appendChild(balance);
 
-    /* ---------- 操作行 ---------- */
+    /* ---------- 操作行：me.xml 四个 MiniBtn 铺满（h44、marginTop 12/10） ---------- */
     function actionRow(text, danger, key) {
-      var row = UI.el('div', 'me-row action' + (danger ? ' danger' : ''), text);
+      var row = UI.el('div', 'me-act' + (danger ? ' danger' : ''), text);
       if (key) row.setAttribute('data-t', key);
       el.appendChild(row);
       return row;
     }
     var btnEditInfo = actionRow('修改资料', false, 'act-info');
+    btnEditInfo.classList.add('first');
     var btnChangePwd = actionRow('修改密码', false, 'act-pwd');
     var btnSubs = actionRow('下级代理', false, 'act-subs');
     var btnLogout = actionRow('退出登录', true, 'act-logout');
@@ -65,7 +65,6 @@
     var reintroWrap = UI.el('div', 'reintro');
     var btnReintro = UI.el('div', 'chip', '查看新手引导');
     btnReintro.setAttribute('data-t', 'reintro');
-    btnReintro.style.height = '34px';
     reintroWrap.appendChild(btnReintro);
     el.appendChild(reintroWrap);
 
@@ -211,33 +210,37 @@
     var moneyPages = 1;
 
     function showMoneyLog(page) {
+      // 结构照 dialog_money_log.xml：标题条(左对齐 16sp) / 分隔线 / 提示 / 列表 / 分页 / 关闭按钮
       var body = UI.el('div');
-      var info = UI.el('div', 'listinfo', '加载中…');
+      var info = UI.el('div', 'ml-info', '加载中…');
       body.appendChild(info);
 
-      var listBox = UI.el('div');
-      listBox.style.cssText = 'max-height:44vh;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 2px;';
+      var listBox = UI.el('div', 'ml-list');
       body.appendChild(listBox);
 
-      var pager = UI.el('div');
-      pager.style.cssText = 'display:flex;align-items:center;padding-top:10px;';
+      var pager = UI.el('div', 'ml-pager');
       var prev = UI.el('div', 'chip', '上一页');
-      prev.style.cssText = 'flex:1 1 0;height:40px;justify-content:center;';
-      var pageText = UI.el('div', '', page + ' / —');
-      pageText.style.cssText = 'font-size:11px;color:#6b7280;margin:0 10px;';
+      var pageText = UI.el('div', 'pg', page + ' / —');
       var next = UI.el('div', 'chip', '下一页');
-      next.style.cssText = 'flex:1 1 0;height:40px;justify-content:center;';
       pager.appendChild(prev);
       pager.appendChild(pageText);
       pager.appendChild(next);
       body.appendChild(pager);
 
+      var closeBtn = UI.el('div', 'ml-close', '关闭');
+      body.appendChild(closeBtn);
+
+      // 安卓：屏宽 78%（≤320），高度 72% 屏高
       UI.dialog({
         title: '余额流水',
         body: body,
         bodyPad: false,
-        buttons: [{ label: '关闭', primary: true }]
+        bdPad: false,
+        hdLeft: true,
+        width: UI.fitWidth(0.78, 320),
+        height: UI.fitHeight(0.72)
       });
+      closeBtn.onclick = function () { UI.closeOverlay(); };
 
       prev.onclick = function () {
         if (moneyPage > 1) { UI.closeOverlay(); showMoneyLog(moneyPage - 1); }
@@ -288,7 +291,7 @@
           l2.appendChild(before);
           item.appendChild(l2);
 
-          var l3 = UI.el('div', 'l2');
+          var l3 = UI.el('div', 'l3');
           l3.appendChild(UI.el('span', '', '之后'));
           var aft = UI.el('b', '', A.fmt.money(after));
           l3.appendChild(aft);
@@ -297,7 +300,7 @@
           var rm = A.J(o, 'remarks')
             .replace(/[,，]?\s*应用\s*ID\s*[:：]?\s*\d+/g, '')
             .replace(/^[,，]\s*/, '');
-          var l4 = UI.el('div', 'l3');
+          var l4 = UI.el('div', 'l4');
           l4.appendChild(UI.el('span', '', '备注'));
           var rmv = UI.el('span', '', rm || '—');
           l4.appendChild(rmv);

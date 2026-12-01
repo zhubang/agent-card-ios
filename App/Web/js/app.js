@@ -105,6 +105,10 @@
 
     UI.clear(shell.host);
     var sc = screens[key];
+    // 外层是 flex 行，子元素必须显式撑满，否则会缩成内容宽（卡密页右侧就会留白）
+    sc.el.style.flex = '1 1 auto';
+    sc.el.style.minWidth = '0';
+    sc.el.style.width = '100%';
     shell.host.appendChild(sc.el);
     curTab = key;
     if (sc.onShow) {

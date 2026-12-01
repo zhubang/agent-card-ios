@@ -54,11 +54,10 @@
     var kw = UI.el('input');
     kw.placeholder = '搜卡号';
     wrapbox.appendChild(kw);
-    var btnPaste = UI.el('div', 'chip', '粘贴');
-    btnPaste.style.marginRight = '6px';
+    var btnPaste = UI.el('div', 'chip paste', '粘贴');
     wrapbox.appendChild(btnPaste);
     bar.appendChild(wrapbox);
-    var btnSearch = UI.el('div', 'chip plain search', '搜索');
+    var btnSearch = UI.el('div', 'chip search', '搜索');
     bar.appendChild(btnSearch);
     host.appendChild(bar);
 
@@ -173,7 +172,7 @@
       if (!items.length) {
         info.textContent = '没有数据';
       } else {
-        info.textContent = '共 ' + total + ' 条　已加载 ' + items.length + ' 条　第 ' + curPage + ' / ' + pages + ' 页';
+        info.textContent = '共 ' + total + ' 条　已加载 ' + items.length + ' 条　第 ' + curPage + '/' + pages + ' 页';
       }
     }
 
@@ -422,8 +421,8 @@
       if (!appid) { UI.toast('还没选应用'); return; }
 
       var body = UI.el('div');
-      body.appendChild(UI.el('div', 'listinfo', '统计中…')).style.cssText =
-        'font-size:11px;color:#6b7280;padding:10px 18px 0;';
+      var rangeLine = UI.el('div', 'stats-range', '统计中…');
+      body.appendChild(rangeLine);
 
       var row = UI.el('div', 'stats-row');
       function statBox(label, color) {
@@ -446,23 +445,19 @@
         th.appendChild(UI.el('span', '', t));
       });
       table.appendChild(th);
-      var rowsBox = UI.el('div');
+      var rowsBox = UI.el('div', 'body');       // sheet_stats 里 ScrollView 固定 250dp
       table.appendChild(rowsBox);
       body.appendChild(table);
 
-      var appLine = UI.el('div');
-      appLine.style.cssText = 'font-size:11px;color:#9ca3af;padding:10px 18px 0;';
+      var appLine = UI.el('div', 'stats-app');
       body.appendChild(appLine);
 
-      var infoLine = body.firstChild;
+      var infoLine = rangeLine;
 
+      // 安卓 sheet_stats 只有标题 + ✕，没有底部按钮，这里保持一致
       UI.sheet({
         title: '全部数据',
-        body: body,
-        buttons: [
-          { label: '刷新', onClick: function () { showStats(); } },
-          { label: '关闭', primary: true }
-        ]
+        body: body
       });
 
       var all = [];

@@ -20,20 +20,16 @@
     head.appendChild(UI.el('div', 'grow'));
     host.appendChild(head);
 
-    /* 搜索 + 添加 */
-    var searchRow = UI.el('div');
-    searchRow.style.cssText = 'display:flex;align-items:center;padding:10px 10px 0;';
-    var kw = UI.el('input', 'boxed');
+    /* 搜索 + 添加：subs.xml（paddingLeft/Right 10、paddingTop 10；输入框 h38、按钮 MiniBtn 68×32） */
+    var searchRow = UI.el('div', 'sub-search');
+    var kw = UI.el('input', '');
     kw.placeholder = '搜账号 / 昵称';
-    kw.style.cssText = 'flex:1 1 auto;height:38px;min-width:0;';
     kw.setAttribute('data-t', 'sub-kw');
     searchRow.appendChild(kw);
     var btnSearch = UI.el('div', 'chip', '搜索');
-    btnSearch.style.marginLeft = '8px';
     btnSearch.setAttribute('data-t', 'sub-search');
     searchRow.appendChild(btnSearch);
     var btnAdd = UI.el('div', 'chip', '添加');
-    btnAdd.style.marginLeft = '6px';
     btnAdd.setAttribute('data-t', 'sub-add');
     searchRow.appendChild(btnAdd);
     host.appendChild(searchRow);
@@ -41,7 +37,7 @@
     var info = UI.el('div', 'listinfo');
     host.appendChild(info);
 
-    var list = UI.el('div', 'list');
+    var list = UI.el('div', 'sub-list');
     list.style.cssText = 'flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;min-height:0;';
     host.appendChild(list);
 
@@ -271,14 +267,20 @@
         ' 的出卡价格（灰字是默认价，填写才生效）');
       body.appendChild(desc);
 
+      // 照 ScreenSubs 里的拼法：字段容器 padding 16/16/6，每块 marginTop 10，
+      // 标题 12sp ink + 默认价 11sp low(ml8)，输入框 h38 marginTop 5 padding 10
+      var fields = UI.el('div');
+      fields.style.cssText = 'padding:6px 16px 0;';
       var inputs = [];
       visible.forEach(function (t, i) {
         var wrap = UI.el('div');
+        if (i > 0) wrap.style.marginTop = '10px';
         var head = UI.el('div');
-        head.style.cssText = 'display:flex;align-items:baseline;margin-top:' + (i === 0 ? '4px' : '10px') + ';';
-        head.appendChild(UI.el('span', '', priceLabel(t))).style.cssText = 'font-size:12px;color:#1b1f26;';
-        var dv = defs[t] ? defs[t] : '无默认价';
-        var note = UI.el('span', '', dv);
+        head.style.cssText = 'display:flex;align-items:center;';
+        var lab = UI.el('span', '', priceLabel(t));
+        lab.style.cssText = 'font-size:12px;color:#1b1f26;';
+        head.appendChild(lab);
+        var note = UI.el('span', '', defs[t] ? defs[t] : '无默认价');
         note.style.cssText = 'font-size:11px;color:#9ca3af;margin-left:8px;';
         head.appendChild(note);
         wrap.appendChild(head);
@@ -286,31 +288,43 @@
         var inp = UI.el('input', 'boxed');
         inp.inputMode = 'decimal';
         inp.setAttribute('inputmode', 'decimal');
-        inp.style.cssText = 'margin-top:5px;height:38px;';
+        inp.style.cssText = 'margin-top:5px;height:38px;padding:0 10px;';
         inp.placeholder = defs[t] || '';
         inp.value = cur && cur[String(t)] !== undefined ? String(cur[String(t)]) : '';
         wrap.appendChild(inp);
         inputs.push({ type: t, inp: inp, def: defs[t] });
-        body.appendChild(wrap);
+        fields.appendChild(wrap);
       });
-
-      var fill = UI.el('div', '', '按默认价补全');
-      fill.style.cssText = 'margin-top:14px;font-size:12px;color:#2f6bff;';
-      fill.onclick = function () {
-        inputs.forEach(function (x) { x.inp.value = x.def || ''; });
-        UI.toast('已按默认价补全');
-      };
-      body.appendChild(fill);
+      body.appendChild(fields);
 
       UI.dialog({
         title: '设置出卡价格',
+        hdLeft: true,
         body: body,
         bodyPad: false,
+        bdPad: false,
+        closable: true,
+        width: UI.fitWidth(0.86, 380),
+        ftPad: '10px 16px 14px',
         buttons: [
-          { label: '取消' },
+          {
+            label: '按默认价补全',
+            cls: 'text',
+            keepOpen: true,
+            onClick: function () {
+              inputs.forEach(function (x) { x.inp.value = x.def || ''; });
+              UI.toast('已按默认价补全');
+            }
+          },
+          {
+            label: '取消',
+            cls: 'w76',
+            onClick: function () { /* 关闭由 dialog 处理 */ }
+          },
           {
             label: '保存',
             primary: true,
+            cls: 'w86',
             onClick: function () {
               var price = {};
               var bad = null;
@@ -347,7 +361,7 @@
       body.appendChild(sub);
 
       var l1 = UI.el('div');
-      l1.style.cssText = 'display:flex;align-items:baseline;padding-top:12px;';
+      l1.style.cssText = 'display:flex;align-items:baseline;padding:12px 16px 0;';
       l1.appendChild(UI.el('span', '', '金额')).style.cssText = 'font-size:12px;color:#1b1f26;';
       var e1 = UI.el('span', '', '例如 100');
       e1.style.cssText = 'font-size:11px;color:#9ca3af;margin-left:10px;';
@@ -358,11 +372,11 @@
       amount.placeholder = '请输入金额';
       amount.inputMode = 'decimal';
       amount.setAttribute('inputmode', 'decimal');
-      amount.style.cssText = 'margin-top:6px;height:42px;';
+      amount.style.cssText = 'margin:6px 16px 0;height:42px;width:calc(100% - 32px);padding:0 12px;font-size:13px;';
       body.appendChild(amount);
 
       var l2 = UI.el('div');
-      l2.style.cssText = 'display:flex;align-items:baseline;padding-top:12px;';
+      l2.style.cssText = 'display:flex;align-items:baseline;padding:12px 16px 0;';
       l2.appendChild(UI.el('span', '', '备注')).style.cssText = 'font-size:12px;color:#1b1f26;';
       var e2 = UI.el('span', '', '选填');
       e2.style.cssText = 'font-size:11px;color:#9ca3af;margin-left:10px;';
@@ -371,18 +385,24 @@
 
       var remark = UI.el('input', 'boxed');
       remark.placeholder = '不填默认记「上级充值」';
-      remark.style.cssText = 'margin-top:6px;height:42px;';
+      remark.style.cssText = 'margin:6px 16px 0;height:42px;width:calc(100% - 32px);padding:0 12px;font-size:13px;';
       body.appendChild(remark);
 
       UI.dialog({
         title: '子代充值',
+        hdLeft: true,
         body: body,
         bodyPad: false,
+        bdPad: false,
+        width: UI.fitWidth(0.86, 380),
+        ftPad: '14px 16px 14px',
+        ftClass: 'right',
         buttons: [
-          { label: '取消' },
+          { label: '取消', cls: 'w76' },
           {
             label: '确认充值',
             primary: true,
+            cls: 'w104',
             onClick: function () {
               var v = amount.value.trim();
               if (!v) { UI.toast('请输入金额'); return; }

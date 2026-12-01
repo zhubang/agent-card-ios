@@ -32,6 +32,7 @@
     boxNum.appendChild(UI.el('span', 'chev', '▾'));
     rowNum.appendChild(boxNum);
     el.appendChild(rowNum);
+    el.appendChild(UI.el('div', 'divider'));
 
     /* 时长 + 单位 */
     var rowVal = UI.el('div', 'field');
@@ -49,16 +50,18 @@
     boxUnit.appendChild(UI.el('span', 'chev', '▾'));
     rowVal.appendChild(boxUnit);
     el.appendChild(rowVal);
+    el.appendChild(UI.el('div', 'divider'));
 
-    /* 类型 */
+    /* 类型（gen.xml：padding 16/16/8/2，label 与单选块顶部对齐） */
     var rowType = UI.el('div', 'field');
-    rowType.style.alignItems = 'flex-start';
+    rowType.style.cssText = 'align-items:flex-start;padding:8px 16px 2px;';
     var labType = UI.el('label', '', '类型');
-    labType.style.paddingTop = '8px';
+    labType.style.paddingTop = '3px';
     rowType.appendChild(labType);
     var types = UI.el('div', 'types');
     rowType.appendChild(types);
     el.appendChild(rowType);
+    el.appendChild(UI.el('div', 'divider'));
 
     var priceLine = UI.el('div', 'price-line', '单价：—');
     el.appendChild(priceLine);
@@ -72,6 +75,7 @@
     remark.style.height = '40px';
     rowRemark.appendChild(remark);
     el.appendChild(rowRemark);
+    el.appendChild(UI.el('div', 'divider'));
 
     /* 提交 */
     var submit = UI.el('div', 'submit', '提交生成');
@@ -345,15 +349,13 @@
       var combo = (title ? title + '\n' : '') + link;
       var name = noticeName(title);
 
+      // 只保留「点一下复制整组 + 名称已复制」这一个动作；
+      // 不再挂长按（长按也会补一个 click，之前就弹了两次 toast：先「链接已复制」再「xx已复制」）
       row.onclick = async function () {
         var ok = await UI.copy(combo);
         if (!ok) { UI.toast('复制失败'); return; }
         UI.toast(name ? name + '已复制' : '已复制');
       };
-      UI.longPress(row, async function () {
-        var ok = await UI.copy(link || title);
-        UI.toast(ok ? '链接已复制' : '复制失败');
-      });
       noticeCard.appendChild(row);
     }
 
@@ -382,6 +384,7 @@
 
     function resultDialog(qtyText, remarkText, batch, codes) {
       var body = UI.el('div');
+      body.style.paddingTop = '10px';
       function line(k, v) {
         var row = UI.el('div', 'kvline');
         row.appendChild(UI.el('div', 'k', k));
@@ -395,24 +398,29 @@
       var codesRow = UI.el('div');
       codesRow.style.cssText = 'display:flex;margin-top:12px;';
       var lab = UI.el('div', '', '卡密');
-      lab.style.cssText = 'width:52px;flex:0 0 52px;font-size:13px;color:#6b7280;padding-top:10px;';
+      lab.style.cssText = 'width:52px;flex:0 0 52px;font-size:12px;color:#6b7280;padding-top:10px;';
       codesRow.appendChild(lab);
       var codeBox = UI.el('div', 'codes grow', codes || '—');
       codesRow.appendChild(codeBox);
       body.appendChild(codesRow);
 
+      // 宽度跟安卓 Dlg.result 一致：屏宽 72%，最大 320
       UI.dialog({
         title: '卡密生成结果',
         body: body,
         bodyPad: false,
+        width: UI.fitWidth(0.72, 320),
+        ftPad: '14px 18px 18px',
+        ftClass: 'gap10',
         buttons: [
-          { label: '确定' },
+          { label: '确定', cls: 'narrow' },
           {
             label: '一键复制卡密',
             primary: true,
             onClick: async function () {
               if (!codes) { UI.toast('没有卡密可复制'); return; }
               var ok = await UI.copy(codes);
+              UI.closeOverlay();          // 跟安卓/PC 一样：复制完自动关
               UI.toast(ok ? '已复制 ' + codes.split('\n').length + ' 张卡密' : '复制失败');
             }
           }

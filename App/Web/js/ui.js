@@ -53,10 +53,19 @@
     clear(o);
 
     var box = el('div', 'dialog' + (opts.cls ? ' ' + opts.cls : ''));
-    if (opts.width) box.style.maxWidth = opts.width;
+    if (opts.width) {
+      var wpx = typeof opts.width === 'number' ? opts.width : parseFloat(opts.width);
+      box.style.width = wpx + 'px';
+      box.style.maxWidth = wpx + 'px';
+    }
+    if (opts.height) {
+      var hpx = typeof opts.height === 'number' ? opts.height : parseFloat(opts.height);
+      box.style.height = hpx + 'px';
+    }
 
     if (opts.title) {
       var hd = el('div', 'hd');
+      if (opts.hdLeft) hd.classList.add('left');
       hd.appendChild(el('span', '', opts.title));
       if (opts.closable !== false) {
         var x = el('div', 'x', '✕');
@@ -69,6 +78,7 @@
 
     if (opts.body) {
       var bd = el('div', 'bd');
+      if (opts.bdPad === false) bd.classList.add('nopad');
       if (opts.bodyPad !== false) bd.style.paddingTop = '6px';
       if (Array.isArray(opts.body)) {
         opts.body.forEach(function (n) { bd.appendChild(n); });
@@ -80,10 +90,12 @@
 
     var btns = opts.buttons || [];
     if (btns.length) {
-      var ft = el('div', 'ft');
+      var ft = el('div', 'ft' + (opts.ftClass ? ' ' + opts.ftClass : ''));
+      if (opts.ftPad) ft.style.padding = opts.ftPad;
       btns.forEach(function (b, i) {
-        if (i > 0) ft.appendChild(el('div', 'gap'));
-        var btn = el('button', 'btn ' + (b.primary ? 'primary' : 'ghost'), b.label);
+        if (b.spacer) { ft.appendChild(el('div', 'gap')); return; }
+        if (i > 0 && !b.noGap) ft.appendChild(el('div', 'gap'));
+        var btn = el('button', 'btn ' + (b.primary ? 'primary' : 'ghost') + (b.cls ? ' ' + b.cls : ''), b.label);
         btn.onclick = function () {
           if (b.keepOpen) {
             if (b.onClick) b.onClick();
@@ -121,22 +133,14 @@
     box.appendChild(grab);
 
     if (opts.title) {
-      var hd = el('div', 'hd');
-      hd.style.cssText = 'height:38px;display:flex;align-items:center;position:relative;padding-left:18px;';
-      var t = el('span', '', opts.title);
-      t.style.cssText = 'font-size:16px;color:#1b1f26;';
-      hd.appendChild(t);
+      var hd = el('div', 'hd', opts.title);
       if (opts.closable !== false) {
         var x = el('div', 'x', '✕');
-        x.style.cssText = 'position:absolute;right:6px;top:-2px;width:42px;height:42px;display:flex;' +
-          'align-items:center;justify-content:center;color:#9ca3af;font-size:15px;';
         x.onclick = function () { closeOverlay(); if (opts.onClose) opts.onClose(); };
         hd.appendChild(x);
       }
       box.appendChild(hd);
-      var line = el('div', 'line');
-      line.style.cssText = 'height:1px;background:#edeff3;';
-      box.appendChild(line);
+      box.appendChild(el('div', 'line'));
     }
 
     if (opts.body) box.appendChild(opts.body);
@@ -174,6 +178,17 @@
 
   /* ---------------- 确认框 ---------------- */
 
+  /** 跟安卓一致的弹窗宽度：屏宽比例 + 上限（安卓 Dlg.java 里那段 setLayout） */
+  function fitWidth(ratio, cap) {
+    var vw = global.innerWidth || 390;
+    return Math.round(Math.min(vw * ratio, cap));
+  }
+
+  function fitHeight(ratio) {
+    var vh = global.innerHeight || 800;
+    return Math.round(vh * ratio);
+  }
+
   function confirmBox(title, msg) {
     return new Promise(function (resolve) {
       var body = el('div');
@@ -183,11 +198,15 @@
       dialog({
         body: body,
         bodyPad: false,
+        bdPad: false,
         cls: 'confirmbox',
         closable: false,
+        width: fitWidth(0.78, 320),
+        ftPad: '16px 18px 18px',
+        ftClass: 'gap16',
         buttons: [
-          { label: '取消', onClick: function () { resolve(false); } },
-          { label: '确定', primary: true, onClick: function () { resolve(true); } }
+          { label: '取消', cls: 'w110', onClick: function () { resolve(false); } },
+          { label: '确定', primary: true, cls: 'w110', onClick: function () { resolve(true); } }
         ]
       });
     });
@@ -221,12 +240,17 @@
         title: title,
         body: body,
         bodyPad: false,
+        bdPad: false,
         closable: true,
+        width: fitWidth(0.82, 360),
+        ftPad: '10px 18px 14px',
         buttons: [
           { label: '取消', onClick: function () { resolve(null); } },
+          { spacer: true },
           {
             label: opts.okLabel || '保存',
             primary: true,
+            noGap: true,
             onClick: function () {
               resolve(inputs.map(function (x) { return x.value.trim(); }));
             }
@@ -283,6 +307,12 @@
   function longPress(node, cb) {
     var timer = null;
     var start = null;
+    var firedAt = 0;
+    function fire() {
+      firedAt = Date.now();
+      if (global.navigator && navigator.vibrate) { try { navigator.vibrate(10); } catch (e) { /* ignore */ } }
+      cb();
+    }
     function cancel() {
       if (timer) { clearTimeout(timer); timer = null; }
       start = null;
@@ -291,11 +321,7 @@
       if (ev.touches.length !== 1) return;
       start = { x: ev.touches[0].clientX, y: ev.touches[0].clientY };
       if (timer) clearTimeout(timer);
-      timer = setTimeout(function () {
-        timer = null;
-        if (global.navigator && navigator.vibrate) { try { navigator.vibrate(10); } catch (e) { /* ignore */ } }
-        cb();
-      }, 550);
+      timer = setTimeout(function () { timer = null; fire(); }, 550);
     }, { passive: true });
     node.addEventListener('touchmove', function (ev) {
       if (!start || !ev.touches.length) return;
@@ -307,10 +333,18 @@
     node.addEventListener('touchcancel', cancel, { passive: true });
     // 电脑上调试用
     node.addEventListener('mousedown', function () {
-      timer = setTimeout(function () { timer = null; cb(); }, 550);
+      timer = setTimeout(function () { timer = null; fire(); }, 550);
     });
     node.addEventListener('mouseup', cancel);
     node.addEventListener('mouseleave', cancel);
+    // 长按触发后浏览器还会补一个 click：吞掉它，避免一次长按弹两个 toast
+    node.addEventListener('click', function (ev) {
+      if (firedAt && Date.now() - firedAt < 900) {
+        firedAt = 0;
+        ev.stopImmediatePropagation();
+        ev.preventDefault();
+      }
+    }, true);
   }
 
   /* 输入框获得焦点时把它滚到可见区域（键盘弹起遮挡的补救） */
@@ -334,6 +368,8 @@
     pick: pick,
     copy: copy,
     paste: paste,
-    longPress: longPress
+    longPress: longPress,
+    fitWidth: fitWidth,
+    fitHeight: fitHeight
   };
 })(window);
