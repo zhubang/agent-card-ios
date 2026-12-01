@@ -1,0 +1,116 @@
+name: Build iOS IPA
+
+# 在 GitHub 的 macOS 机器上把 App/ 里的源码编成未签名 ipa。
+# 不需要自己有 Mac：点 Actions → Build iOS IPA → Run workflow 就行。
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+jobs:
+  build:
+    name: 编译未签名 IPA
+    runs-on: macos-15
+    timeout-minutes: 30
+
+    steps:
+      - name: 取代码
+        uses: actions/checkout@v4
+
+      - name: 环境信息
+        run: |
+          sw_vers
+          xcodebuild -version
+          echo "SDK = $(xcrun --sdk iphoneos --show-sdk-path)"
+          df -h /
+
+      - name: 检查 JS 语法
+        run: |
+          set -e
+          for f in App/Web/js/*.js; do
+            echo "-- $f"
+            node --check "$f"
+          done
+          echo "JS 语法全部通过"
+
+      - name: 检查 Info.plist 与图标
+        run: |
+          set -e
+          plutil -lint App/Info.plist
+          echo "---- 图标 ----"
+          ls -l App/Icons
+          test -f "App/Icons/AppIcon60x60@2x.png"
+          test -f "App/Icons/AppIcon60x60@3x.png"
+          test -f "App/Icons/AppIcon1024x1024.png"
+
+      - name: 编译 Swift（直接产出 arm64 可执行文件，不用 xcodeproj）
+        run: |
+          set -euo pipefail
+          APP="build/Payload/AgentCard.app"
+          mkdir -p "$APP"
+          SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
+          echo "编译目标：arm64-apple-ios15.0"
+          xcrun --sdk iphoneos swiftc \
+            -target arm64-apple-ios15.0 \
+            -sdk "$SDK" \
+            -swift-version 5 \
+            -O \
+            App/Sources/AppDelegate.swift \
+            App/Sources/ShellViewController.swift \
+            -o "$APP/AgentCard"
+          echo "---- 产物 ----"
+          file "$APP/AgentCard"
+          ls -lh "$APP/AgentCard"
+          echo "---- Mach-O 平台信息 ----"
+          xcrun vtool -show-build "$APP/AgentCard" || true
+
+      - name: 组装 .app（网页 + 图标 + Info.plist）
+        run: |
+          set -euo pipefail
+          APP="build/Payload/AgentCard.app"
+          cp App/Info.plist "$APP/Info.plist"
+          rm -rf "$APP/Web"
+          cp -R App/Web "$APP/Web"
+          # 图标放包根目录，Info.plist 用 AppIcon60x60 这种名字引用
+          cp App/Icons/*.png "$APP/"
+          printf 'APPL????' > "$APP/PkgInfo"
+
+          echo "---- 包根目录 ----"
+          ls -la "$APP" | head -30
+          echo "---- 网页文件数 ----"
+          find "$APP/Web" -type f | wc -l
+          echo "---- 图标数 ----"
+          ls "$APP"/*.png | wc -l
+          echo "---- Info.plist 关键字段 ----"
+          plutil -p "$APP/Info.plist" | grep -E "CFBundle(Identifier|Executable|ShortVersionString|Version|DisplayName)|MinimumOSVersion" || true
+
+      - name: 打成未签名 IPA
+        run: |
+          set -euo pipefail
+          cd build
+          rm -f AgentCard-unsigned.ipa
+          zip -qry AgentCard-unsigned.ipa Payload
+          echo "---- 结果 ----"
+          ls -lh AgentCard-unsigned.ipa
+          echo "---- 包内 ----"
+          unzip -l AgentCard-unsigned.ipa | head -40
+          echo "SHA256=$(shasum -a 256 AgentCard-unsigned.ipa | awk '{print $1}')"
+
+      - name: 上传 IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: agentcard-ipa
+          path: build/AgentCard-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: 上传编译日志（失败时看这个）
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-logs
+          path: |
+            build/Payload/AgentCard.app/Info.plist
+          if-no-files-found: ignore
+          retention-days: 7
