@@ -214,6 +214,58 @@
       var cur = A.Ses.curApp();
       if (!cur || appIds.indexOf(cur) < 0) A.Ses.setCurApp(appIds[0]);
       showAppName();
+      cacheApps();                 // 安卓 cacheApps()
+    }
+
+    /* ---------- 缓存：上次的「我」和「应用列表」（安卓 me_self / me_apps） ---------- */
+
+    function cacheApps() {
+      try {
+        var arr = [];
+        for (var i = 0; i < appIds.length; i++) arr.push({ id: appIds[i], name: appNames[i] });
+        A.Prefs.set('me_apps', JSON.stringify(arr));
+      } catch (e) { /* ignore */ }
+    }
+
+    function cacheSelf(d) {
+      try {
+        A.Prefs.set('me_self', JSON.stringify(d || {}));
+      } catch (e) { /* ignore */ }
+    }
+
+    /** 把一份 self 数据铺到界面上（缓存的和最新的都走这里） */
+    function applySelf(d) {
+      if (!d) return;
+      account = A.J(d, 'account') || A.Ses.acc() || '';
+      name = A.J(d, 'name') || '';
+      qq = A.J(d, 'qq') || '';
+      var money = A.J(d, 'money');
+      tvName.textContent = name || account || '—';
+      tvAccount.textContent = '账号：' + (account || '—');
+      tvQq.textContent = qq ? ('QQ：' + qq) : '未绑定 QQ';
+      tvMoney.textContent = '¥ ' + A.fmt.money(money);
+      loadAvatar();
+    }
+
+    /** 打开「我的」：先用上次的数据把界面填满，网络回来再覆盖 */
+    function prefillFromCache() {
+      try {
+        var rawSelf = A.Prefs.get('me_self', '');
+        if (rawSelf) applySelf(typeof rawSelf === 'string' ? JSON.parse(rawSelf) : rawSelf);
+      } catch (e) { /* ignore */ }
+      try {
+        var rawApps = A.Prefs.get('me_apps', '');
+        if (!rawApps) return;
+        var arr = typeof rawApps === 'string' ? JSON.parse(rawApps) : rawApps;
+        if (!arr || !arr.length) return;
+        appIds = arr.map(function (o) { return A.J(o, 'id'); }).filter(function (v) { return !!v; });
+        appNames = arr.map(function (o) {
+          var id = A.J(o, 'id');
+          var nm = A.J(o, 'name');
+          return nm || ('应用 ' + id);
+        });
+        if (appIds.length) showAppName();
+      } catch (e) { /* ignore */ }
     }
 
     function showAppName() {
@@ -245,21 +297,15 @@
         r = A.mkResp(-1, '读取失败：' + e);
       }
       if (!r.ok()) {
-        tvName.textContent = '（读取失败）';
-        tvAccount.textContent = r.msg || '';
+        if (!A.Prefs.get('me_self', '')) {     // 没缓存才显示失败，别冲掉上次的数据
+          tvName.textContent = '（读取失败）';
+          tvAccount.textContent = r.msg || '';
+        }
         return;
       }
       var d = r.data();
-      account = A.J(d, 'account') || A.Ses.acc();
-      name = A.J(d, 'name');
-      qq = A.J(d, 'qq');
-      var money = A.J(d, 'money');
-
-      tvName.textContent = name || account || '—';
-      tvAccount.textContent = '账号：' + (account || '—');
-      tvQq.textContent = qq ? ('QQ：' + qq) : '未绑定 QQ';
-      tvMoney.textContent = '¥ ' + A.fmt.money(money);
-      loadAvatar();
+      applySelf(d);
+      cacheSelf(d);                // 安卓 cacheSelf()
     }
 
     function loadAvatar() {
@@ -477,6 +523,7 @@
         inited = true;
         if (A.Ses.introBtnUsed()) reintroWrap.classList.add('hidden');
       }
+      prefillFromCache();          // 安卓 prefillFromCache()：先填满，再刷新
       await loadApps();
       await loadSelf();
     }
