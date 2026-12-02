@@ -11,94 +11,126 @@
   /* ---------- 新手引导（安卓 IntroDialog：进主界面自动弹一次，我的页也能再打开） ---------- */
 
   function buildIntro(onDone) {
+    var host = UI.el('div', 'intro');
+    host.style.cssText = 'position:fixed;inset:0;z-index:70;';
 
-      var host = UI.el('div', 'intro');
-      host.style.cssText = 'position:fixed;inset:0;z-index:70;';
+    var skipWrap = UI.el('div', 'skip');
+    var skip = UI.el('div', 'chip', '跳过');
+    skip.style.cssText = 'height:34px;padding:0 16px;';
+    skipWrap.appendChild(skip);
+    host.appendChild(skipWrap);
 
-      var skipWrap = UI.el('div', 'skip');
-      var skip = UI.el('div', 'chip', '跳过');
-      skip.style.cssText = 'height:34px;padding:0 16px;';
-      skipWrap.appendChild(skip);
-      host.appendChild(skipWrap);
+    var pages = UI.el('div', 'pages');
+    host.appendChild(pages);
 
-      var pages = UI.el('div', 'pages');
-      host.appendChild(pages);
-
-      var dots = UI.el('div', 'dots');
-      var d1 = UI.el('i', 'on');
-      var d2 = UI.el('i');
-      dots.appendChild(d1);
-      dots.appendChild(d2);
-      host.appendChild(dots);
-
-      var next = UI.el('button', 'btn primary', '下一步');
-      next.style.cssText = 'margin:18px 32px calc(28px + env(safe-area-inset-bottom));height:48px;';
-      host.appendChild(next);
-
-      var step = 0;
-
-      function pageOne() {
-        var pg = UI.el('div', 'pg');
-        var demo = UI.el('div', 'demo');
-        var r1 = UI.el('div', 'r1');
-        r1.appendChild(UI.el('div', 'n', 'B213A0103E668'));
-        r1.appendChild(UI.el('span', 'tag', '月卡'));
-        demo.appendChild(r1);
-        var line = UI.el('div');
-        line.style.cssText = 'height:1px;background:#edeff3;margin:10px 0 8px;';
-        demo.appendChild(line);
-        demo.appendChild(UI.el('div', '', '使用中　·　未禁用')).style.cssText = 'font-size:12px;color:#16a34a;';
-        var tip = UI.el('div', 'tipline', '👆 长按这一行');
-        demo.appendChild(tip);
-        pg.appendChild(demo);
-        pg.appendChild(UI.el('h2', '', '长按复制卡密'));
-        pg.appendChild(UI.el('p', '', '在「卡密」列表里长按任意一张卡，\n卡密会立刻复制到剪贴板，直接去粘贴就行。'));
-        return pg;
-      }
-
-      function pageTwo() {
-        var pg = UI.el('div', 'pg');
-        var demo = UI.el('div', 'demo');
-        demo.style.textAlign = 'center';
-        var arrow = UI.el('div', '', '↑');
-        arrow.style.cssText = 'font-size:30px;color:#2f6bff;';
-        demo.appendChild(arrow);
-        var bar = UI.el('div');
-        bar.style.cssText = 'width:90px;height:6px;border-radius:3px;background:#d5dae3;margin:8px auto 0;';
-        demo.appendChild(bar);
-        var tip = UI.el('div', 'tipline', '从灰色横条往上滑');
-        demo.appendChild(tip);
-        pg.appendChild(demo);
-        pg.appendChild(UI.el('h2', '', '上滑看全部数据'));
-        pg.appendChild(UI.el('p', '', '在「卡密」页底部灰条上往上滑，\n弹出全部数据浮层：各卡种未到期 / 已到期 / 总量一目了然。'));
-        return pg;
-      }
-
-      function render() {
-        UI.clear(pages);
-        pages.appendChild(step === 0 ? pageOne() : pageTwo());
-        d1.className = 'i' + (step === 0 ? ' on' : '');
-        d2.className = 'i' + (step === 1 ? ' on' : '');
-        next.textContent = step === 1 ? '开始使用' : '下一步';
-      }
-
-      function finish() {
-        A.Ses.setIntroDone(true);
-        A.Ses.setIntroAutoDone(true);
-        A.Ses.setIntroBtnUsed(true);
-        if (typeof onDone === 'function') onDone();
-        if (host.parentNode) host.parentNode.removeChild(host);
-      }
-
-      skip.onclick = finish;
-      next.onclick = function () {
-        if (step === 0) { step = 1; render(); return; }
-        finish();
-      };
-
-      document.getElementById('root').appendChild(host);
-      render();
+    var dots = UI.el('div', 'dots');
+    var dotEls = [];
+    var TOTAL = 3;
+    for (var di = 0; di < TOTAL; di++) {
+      var dEl = UI.el('i');
+      dots.appendChild(dEl);
+      dotEls.push(dEl);
     }
+    host.appendChild(dots);
+
+    var next = UI.el('button', 'btn primary', '下一步');
+    next.style.cssText = 'margin:18px 32px calc(28px + env(safe-area-inset-bottom));height:48px;';
+    host.appendChild(next);
+
+    var step = 0;
+
+    /* 第 1 页：长按复制教程地址（intro.xml 第 1 页） */
+    function pageNotice() {
+      var pg = UI.el('div', 'pg');
+      var demo = UI.el('div', 'demo');
+      demo.style.textAlign = 'center';
+      var t = UI.el('div', '', '使用教程及下载地址');
+      t.style.cssText = 'font-size:13px;color:#1b1f26;';
+      demo.appendChild(t);
+      var link = UI.el('div', '', 'https://ai.feishu.cn/wiki/…');
+      link.style.cssText = 'font-size:12px;color:#6b7280;margin-top:4px;word-break:break-all;';
+      demo.appendChild(link);
+      pg.appendChild(demo);
+      var tip = UI.el('div', '', '👆 长按这一组');
+      tip.style.cssText = 'font-size:13px;color:#6b7280;margin-top:18px;';
+      pg.appendChild(tip);
+      pg.appendChild(UI.el('h2', '', '长按复制教程地址'));
+      pg.appendChild(UI.el('p', '',
+        '在「制卡」页的应用公告里长按任意一组「名称 + 地址」，\n标题和链接会一起复制到剪贴板。'));
+      return pg;
+    }
+
+    /* 第 2 页：长按复制卡密（intro.xml 第 2 页） */
+    function pageCard() {
+      var pg = UI.el('div', 'pg');
+      var demo = UI.el('div', 'demo');
+      var r1 = UI.el('div', 'r1');
+      r1.appendChild(UI.el('div', 'n', 'B213A0103E668'));
+      r1.appendChild(UI.el('span', 'tag', '月卡'));
+      demo.appendChild(r1);
+      var line = UI.el('div');
+      line.style.cssText = 'height:1px;background:#edeff3;margin:10px 0 8px;';
+      demo.appendChild(line);
+      var st = UI.el('div', '', '使用中　·　未禁用');
+      st.style.cssText = 'font-size:12px;color:#16a34a;';
+      demo.appendChild(st);
+      var tip = UI.el('div', 'tipline', '👆 长按这一行');
+      demo.appendChild(tip);
+      pg.appendChild(demo);
+      pg.appendChild(UI.el('h2', '', '长按复制卡密'));
+      pg.appendChild(UI.el('p', '',
+        '在「卡密」列表里长按任意一张卡，\n卡密会立刻复制到剪贴板，直接去粘贴就行。'));
+      return pg;
+    }
+
+    /* 第 3 页：上滑看全部数据（intro.xml 第 3 页） */
+    function pageSlide() {
+      var pg = UI.el('div', 'pg');
+      var demo = UI.el('div', 'demo');
+      demo.style.textAlign = 'center';
+      var arrow = UI.el('div', '', '↑');
+      arrow.style.cssText = 'font-size:30px;color:#2f6bff;';
+      demo.appendChild(arrow);
+      var bar = UI.el('div');
+      bar.style.cssText = 'width:90px;height:6px;border-radius:3px;background:#d5dae3;margin:8px auto 0;';
+      demo.appendChild(bar);
+      var tip = UI.el('div', 'tipline', '从灰色横条往上滑');
+      demo.appendChild(tip);
+      pg.appendChild(demo);
+      pg.appendChild(UI.el('h2', '', '上滑看全部数据'));
+      pg.appendChild(UI.el('p', '',
+        '在「卡密」页底部搜索区往上滑，\n弹出全部数据浮层：各卡种未到期 / 已到期 / 总量一目了然。'));
+      return pg;
+    }
+
+    var builders = [pageNotice, pageCard, pageSlide];
+
+    function render() {
+      UI.clear(pages);
+      pages.appendChild(builders[step]());
+      dotEls.forEach(function (el2, i) {
+        el2.className = 'i' + (i === step ? ' on' : '');
+      });
+      next.textContent = step === TOTAL - 1 ? '开始使用' : '下一步';
+    }
+
+    function finish() {
+      A.Ses.setIntroDone(true);
+      A.Ses.setIntroAutoDone(true);
+      A.Ses.setIntroBtnUsed(true);
+      if (typeof onDone === 'function') onDone();
+      if (host.parentNode) host.parentNode.removeChild(host);
+    }
+
+    skip.onclick = finish;
+    next.onclick = function () {
+      if (step < TOTAL - 1) { step += 1; render(); return; }
+      finish();
+    };
+
+    document.getElementById('root').appendChild(host);
+    render();
+  }
 
   A.showIntro = function () { buildIntro(null); };
 
@@ -154,7 +186,7 @@
     var btnSubs = actionRow('下级代理', false, 'act-subs');
     var btnLogout = actionRow('退出登录', true, 'act-logout');
 
-    el.appendChild(UI.el('div', 'version', '代理客户端 iOS v' + VERSION + ' · r6'));
+    el.appendChild(UI.el('div', 'version', '代理客户端 iOS v' + VERSION + ' · r7'));
 
     var reintroWrap = UI.el('div', 'reintro');
     var btnReintro = UI.el('div', 'chip', '查看新手引导');
