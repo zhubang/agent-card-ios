@@ -384,10 +384,12 @@
 
     function resultDialog(qtyText, remarkText, batch, codes) {
       var body = UI.el('div');
-      body.style.cssText = 'padding:10px 14px 0;';
+      body.style.cssText = 'padding:10px 12px 0;';
       function line(k, v) {
         var row = UI.el('div', 'kvline');
-        row.appendChild(UI.el('div', 'k', k));
+        var kk = UI.el('div', 'k', k);
+        kk.style.cssText = 'width:44px;flex:0 0 44px;';
+        row.appendChild(kk);
         row.appendChild(UI.el('div', 'v', v === '' || v === null || v === undefined ? '—' : v));
         body.appendChild(row);
       }
@@ -398,7 +400,7 @@
       var codesRow = UI.el('div');
       codesRow.style.cssText = 'display:flex;margin-top:12px;';
       var lab = UI.el('div', '', '卡密');
-      lab.style.cssText = 'width:52px;flex:0 0 52px;font-size:12px;color:#6b7280;padding-top:10px;';
+      lab.style.cssText = 'width:44px;flex:0 0 44px;font-size:12px;color:#6b7280;padding-top:10px;';
       codesRow.appendChild(lab);
       var codeBox = UI.el('div', 'codes grow', codes || '—');
       codesRow.appendChild(codeBox);

@@ -203,7 +203,7 @@
         closable: false,
         width: fitWidth(0.78, 320),
         ftPad: '16px 18px 18px',
-        ftClass: 'gap16',
+        ftClass: 'center gap16',
         buttons: [
           { label: '取消', cls: 'w110', onClick: function () { resolve(false); } },
           { label: '确定', primary: true, cls: 'w110', onClick: function () { resolve(true); } }

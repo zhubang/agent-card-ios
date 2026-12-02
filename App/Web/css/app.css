@@ -1,4 +1,4 @@
-/* r2 · 2026-12-01 · 尺寸照抄安卓 res/layout，改动见 README */
+/* r3 · 2026-12-02 · 尺寸照抄安卓 res/layout，改动见 README */
 /* 代理客户端 iOS —— 尺寸/字号/颜色全部照抄安卓 res/values 与 res/layout
    （1dp = 1px，1sp = 1px；每个数值后面注释里标了对应的安卓文件） */
 
@@ -487,18 +487,19 @@ input.boxed {
 .stats-app { font-size: 11px; color: var(--low); padding: 10px 18px 0; }
 
 /* 余额流水：dialog_money_log.xml + item_money_log.xml */
-.ml-info { font-size: 11px; color: var(--mid); padding: 8px 16px 2px; }
+.ml-info { flex: 0 0 auto; font-size: 11px; color: var(--mid); padding: 8px 16px 2px; }
 .ml-body { display: flex; flex-direction: column; height: 100%; }
 .ml-list {
   flex: 1 1 auto; min-height: 0; padding: 4px 10px;
   overflow-y: auto; -webkit-overflow-scrolling: touch;
 }
-.ml-hr { height: 1px; background: var(--divider); }
-.ml-pager { display: flex; align-items: center; padding: 10px 14px 12px; }
+.ml-hr { flex: 0 0 1px; height: 1px; background: var(--divider); }
+.ml-pager { flex: 0 0 auto; display: flex; align-items: center; padding: 10px 14px 12px; }
 .ml-pager .chip { flex: 1 1 0; height: 40px; font-size: 13px; }
 .ml-pager .pg { font-size: 11px; color: var(--mid); margin: 0 10px; white-space: nowrap; }
 .ml-close {
-  height: 42px; margin: 0 14px 14px; border-radius: 21px; background: var(--brand); color: #fff;
+  flex: 0 0 42px; height: 42px; margin: 0 14px 14px; border-radius: 21px;
+  background: var(--brand); color: #fff;
   display: flex; align-items: center; justify-content: center; font-size: 14px;
 }
 .logitem {

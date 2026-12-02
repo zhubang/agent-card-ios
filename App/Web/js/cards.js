@@ -349,13 +349,16 @@
       box.appendChild(acts);
       wrap.appendChild(box);
 
-      btnToggle.onclick = function () { confirmToggle(row); };
+      // 安卓：详情页（搜索到的单卡）点了直接执行，不弹确认框；列表卡片才弹
+      btnToggle.onclick = function () {
+        runOp(function () { return A.repo.toggleDisable(card, A.J(row, 'id'), !off); });
+      };
       btnUnbind.onclick = function () {
         if (never) {
           UI.toast('这张卡还没使用（客户端没用过），不需要解绑');
           return;
         }
-        confirmUnbind(row);
+        runOp(function () { return A.repo.unbind(card, A.J(row, 'id')); });
       };
 
       /* 单卡详情：再拉一次，补齐设备绑定 / 上次解绑 */
