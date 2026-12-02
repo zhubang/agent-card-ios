@@ -6,7 +6,7 @@
   var UI = global.UI;
   A.screens = A.screens || {};
 
-  var VERSION = '4.9.38';
+  var VERSION = '4.9.39';
 
   /* ---------- 新手引导（安卓 IntroDialog：进主界面自动弹一次，我的页也能再打开） ---------- */
 
@@ -188,7 +188,7 @@
     var btnSubs = actionRow('下级代理', false, 'act-subs');
     var btnLogout = actionRow('退出登录', true, 'act-logout');
 
-    el.appendChild(UI.el('div', 'version', '代理客户端 iOS v' + VERSION + ' · r13'));
+    el.appendChild(UI.el('div', 'version', '代理客户端 iOS v' + VERSION + ' · r14'));
 
     var reintroWrap = UI.el('div', 'reintro');
     var btnReintro = UI.el('div', 'chip', '查看新手引导');
