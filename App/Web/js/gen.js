@@ -421,13 +421,14 @@
       var combo = (title ? title + '\n' : '') + link;
       var name = noticeName(title);
 
-      // 只保留「点一下复制整组 + 名称已复制」这一个动作；
-      // 不再挂长按（长按也会补一个 click，之前就弹了两次 toast：先「链接已复制」再「xx已复制」）
-      row.onclick = async function () {
+      // 对齐安卓 4.9.38 ScreenGen.renderNotice：
+      // 单击 / 双击都不复制（用户明确不要），只有长按才复制「标题 + 换行 + 链接」整组。
+      // UI.longPress 已经把长按之后浏览器补的那个 click 吞掉了，不会弹两次 toast。
+      UI.longPress(row, async function () {
         var ok = await UI.copy(combo);
         if (!ok) { UI.toast('复制失败'); return; }
         UI.toast(name ? name + '已复制' : '已复制');
-      };
+      });
       noticeCard.appendChild(row);
     }
 

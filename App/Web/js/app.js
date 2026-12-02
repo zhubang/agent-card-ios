@@ -109,8 +109,8 @@
     selectTab('gen');
 
     // 安卓 MainActivity.maybeShowIntro：进主界面若没自动看过，弹一次
+    // 标记在引导「看完/跳过」时由 buildIntro.finish() 落地（安卓也是 onDone 才置 autoDone）
     if (A.Ses && !A.Ses.introAutoDone() && A.showIntro) {
-      A.Ses.setIntroAutoDone(true);
       setTimeout(function () { A.showIntro(); }, 260);
     }
   }

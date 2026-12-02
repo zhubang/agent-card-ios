@@ -6,7 +6,7 @@
   var UI = global.UI;
   A.screens = A.screens || {};
 
-  var VERSION = '4.9.2';
+  var VERSION = '4.9.38';
 
   /* ---------- 新手引导（安卓 IntroDialog：进主界面自动弹一次，我的页也能再打开） ---------- */
 
@@ -117,7 +117,9 @@
     function finish() {
       A.Ses.setIntroDone(true);
       A.Ses.setIntroAutoDone(true);
-      A.Ses.setIntroBtnUsed(true);
+      // 注意：这里不能写 setIntroBtnUsed(true)。
+      // 安卓 IntroDialog.finishIt() 只置 introDone，自动引导看完后「查看新手引导」按钮仍然在；
+      // 只有从「我的」点那个按钮时（showIntro 前面）才置 introBtnUsed 并隐藏。
       if (typeof onDone === 'function') onDone();
       if (host.parentNode) host.parentNode.removeChild(host);
     }
@@ -186,7 +188,7 @@
     var btnSubs = actionRow('下级代理', false, 'act-subs');
     var btnLogout = actionRow('退出登录', true, 'act-logout');
 
-    el.appendChild(UI.el('div', 'version', '代理客户端 iOS v' + VERSION + ' · r7'));
+    el.appendChild(UI.el('div', 'version', '代理客户端 iOS v' + VERSION + ' · r13'));
 
     var reintroWrap = UI.el('div', 'reintro');
     var btnReintro = UI.el('div', 'chip', '查看新手引导');
