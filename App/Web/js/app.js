@@ -91,6 +91,12 @@
     shell = { app: app, host: host, tabs: tabEls };
 
     selectTab('gen');
+
+    // 安卓 MainActivity.maybeShowIntro：进主界面若没自动看过，弹一次
+    if (A.Ses && !A.Ses.introAutoDone() && A.showIntro) {
+      A.Ses.setIntroAutoDone(true);
+      setTimeout(function () { A.showIntro(); }, 260);
+    }
   }
 
   function selectTab(key) {

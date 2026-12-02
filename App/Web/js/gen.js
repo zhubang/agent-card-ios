@@ -145,7 +145,7 @@
         };
         types.appendChild(cell);
       });
-      unitText.textContent = Kinds.label(selType);
+      tvUnit.textContent = Kinds.label(selType);
       showPrice();
     }
 
@@ -231,13 +231,10 @@
       await loadAppData(A.Ses.curApp());
     }
 
-    async function loadAppData(appid) {
-      updateAppSub();
-      var r = await A.repo.appData(appid);
+    /** 把一份 appdata 渲染出来（网络拿到的、或上次缓存的，都走这里） */
+    function applyData(d) {
       priceMap = {};
       visible = [];
-
-      var d = r.ok() ? r.data() : null;
       var cfg = d && d.agent_config ? d.agent_config : null;
       var my = d && d.my_authority_config ? d.my_authority_config : null;
 
@@ -268,6 +265,35 @@
 
       renderTypes();
       renderPriceCard();
+    }
+
+    function cacheKey(appid) { return 'appdata_' + appid; }
+
+    function readCache(appid) {
+      try {
+        var raw = A.Prefs.get(cacheKey(appid), '');
+        if (!raw) return null;
+        return typeof raw === 'string' ? JSON.parse(raw) : raw;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    async function loadAppData(appid) {
+      updateAppSub();
+      // 安卓 cacheGet：冷启动先用上次的数据把页面填满，再后台刷新
+      var cached = readCache(appid);
+      if (cached) applyData(cached);
+
+      var r = await A.repo.appData(appid);
+      if (r.ok() && r.data()) {
+        applyData(r.data());
+        try {
+          A.Prefs.set(cacheKey(appid), JSON.stringify(r.data()));
+        } catch (e) { /* ignore */ }
+      } else if (!cached) {
+        applyData(null);
+      }
     }
 
     function putPrices(src) {
@@ -412,8 +438,8 @@
       return list;
     }
 
-    function showNumDropdown(box, input, max) {
-      var typed = input.value.trim();
+    function showNumDropdown(box, input, max, showAll) {
+      var typed = showAll ? '' : input.value.trim();
       var items = filteredNums(typed);
       var sel = items.indexOf(typed);
       if (sel < 0) sel = 0;
@@ -452,7 +478,7 @@
         if (ev.target === input) return;
         UI.closeDropdown();
         try { input.blur(); } catch (e) { /* ignore */ }
-        showNumDropdown(box, input, max);
+        showNumDropdown(box, input, max, true);
       }
       tapNum && box === boxNum ? (tapNum.onclick = openFromBox) : (tapVal.onclick = openFromBox);
       box.addEventListener('click', openFromBox);

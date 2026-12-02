@@ -109,6 +109,8 @@
     setCurApp: function (v) { Prefs.set('curAppId', v || ''); },
     introDone: function () { return !!Prefs.get('introDone', false); },
     setIntroDone: function (v) { Prefs.set('introDone', !!v); },
+    introAutoDone: function () { return !!Prefs.get('introAutoDone', false); },
+    setIntroAutoDone: function (v) { Prefs.set('introAutoDone', !!v); },
     introBtnUsed: function () { return !!Prefs.get('introBtnUsed', false); },
     setIntroBtnUsed: function (v) { Prefs.set('introBtnUsed', !!v); },
     saveLogin: function (base, token, agentId, account, remember, pwd, auto) {
