@@ -1,0 +1,375 @@
+/* ui.js —— DOM 小工具 / 弹窗 / 抽屉 / 下拉 / 剪贴板 / 长按 */
+(function (global) {
+  'use strict';
+
+  var A = global.A;
+
+  function el(tag, cls, text) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  function clear(node) {
+    while (node && node.firstChild) node.removeChild(node.firstChild);
+  }
+
+  var toastTimer = null;
+
+  function toast(msg) {
+    var host = document.getElementById('toast');
+    if (!host) return;
+    clear(host);
+    var box = el('div', 't', msg === null || msg === undefined ? '' : msg);
+    host.appendChild(box);
+    host.classList.remove('hidden');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+      host.classList.add('hidden');
+      clear(host);
+    }, 2200);
+  }
+
+  function overlay() {
+    return document.getElementById('overlay');
+  }
+
+  function closeOverlay() {
+    var o = overlay();
+    if (!o) return;
+    o.classList.add('hidden');
+    o.classList.remove('sheet-wrap');
+    o.onclick = null;
+    clear(o);
+  }
+
+  /* ---------------- 居中对话框 ---------------- */
+
+  function dialog(opts) {
+    var o = overlay();
+    o.classList.remove('sheet-wrap');
+    o.classList.remove('hidden');
+    clear(o);
+
+    var box = el('div', 'dialog' + (opts.cls ? ' ' + opts.cls : ''));
+    if (opts.width) {
+      var wpx = typeof opts.width === 'number' ? opts.width : parseFloat(opts.width);
+      box.style.width = wpx + 'px';
+      box.style.maxWidth = wpx + 'px';
+    }
+    if (opts.height) {
+      var hpx = typeof opts.height === 'number' ? opts.height : parseFloat(opts.height);
+      box.style.height = hpx + 'px';
+    }
+
+    if (opts.title) {
+      var hd = el('div', 'hd');
+      if (opts.hdLeft) hd.classList.add('left');
+      hd.appendChild(el('span', '', opts.title));
+      if (opts.closable !== false) {
+        var x = el('div', 'x', '✕');
+        x.onclick = function () { closeOverlay(); if (opts.onClose) opts.onClose(); };
+        hd.appendChild(x);
+      }
+      box.appendChild(hd);
+      box.appendChild(el('div', 'line'));
+    }
+
+    if (opts.body) {
+      var bd = el('div', 'bd');
+      if (opts.bdPad === false) bd.classList.add('nopad');
+      if (opts.bodyPad !== false) bd.style.paddingTop = '6px';
+      if (Array.isArray(opts.body)) {
+        opts.body.forEach(function (n) { bd.appendChild(n); });
+      } else {
+        bd.appendChild(opts.body);
+      }
+      box.appendChild(bd);
+    }
+
+    var btns = opts.buttons || [];
+    if (btns.length) {
+      var ft = el('div', 'ft' + (opts.ftClass ? ' ' + opts.ftClass : ''));
+      if (opts.ftPad) ft.style.padding = opts.ftPad;
+      btns.forEach(function (b, i) {
+        if (b.spacer) { ft.appendChild(el('div', 'gap')); return; }
+        if (i > 0 && !b.noGap) ft.appendChild(el('div', 'gap'));
+        var btn = el('button', 'btn ' + (b.primary ? 'primary' : 'ghost') + (b.cls ? ' ' + b.cls : ''), b.label);
+        btn.onclick = function () {
+          if (b.keepOpen) {
+            if (b.onClick) b.onClick();
+            return;
+          }
+          closeOverlay();
+          if (b.onClick) b.onClick();
+        };
+        ft.appendChild(btn);
+      });
+      box.appendChild(ft);
+    }
+
+    o.appendChild(box);
+    o.onclick = function (ev) {
+      if (ev.target === o && opts.closable !== false) {
+        closeOverlay();
+        if (opts.onClose) opts.onClose();
+      }
+    };
+    return box;
+  }
+
+  /* ---------------- 底部抽屉 ---------------- */
+
+  function sheet(opts) {
+    var o = overlay();
+    o.classList.add('sheet-wrap');
+    o.classList.remove('hidden');
+    clear(o);
+
+    var box = el('div', 'sheet');
+    var grab = el('div', 'grab');
+    grab.appendChild(el('i'));
+    box.appendChild(grab);
+
+    if (opts.title) {
+      var hd = el('div', 'hd', opts.title);
+      if (opts.closable !== false) {
+        var x = el('div', 'x', '✕');
+        x.onclick = function () { closeOverlay(); if (opts.onClose) opts.onClose(); };
+        hd.appendChild(x);
+      }
+      box.appendChild(hd);
+      box.appendChild(el('div', 'line'));
+    }
+
+    if (opts.body) box.appendChild(opts.body);
+
+    var btns = opts.buttons || [];
+    if (btns.length) {
+      var ft = el('div');
+      ft.style.cssText = 'display:flex;justify-content:flex-end;align-items:center;padding:10px 18px 6px;';
+      btns.forEach(function (b, i) {
+        var btn = el('button', 'btn ' + (b.primary ? 'primary' : 'ghost'), b.label);
+        btn.style.cssText = 'height:40px;min-width:' + (b.primary ? 96 : 86) + 'px;' +
+          (i > 0 ? 'margin-left:10px;' : '');
+        btn.onclick = function () {
+          if (b.keepOpen) {
+            if (b.onClick) b.onClick();
+            return;
+          }
+          closeOverlay();
+          if (b.onClick) b.onClick();
+        };
+        ft.appendChild(btn);
+      });
+      box.appendChild(ft);
+    }
+
+    o.appendChild(box);
+    o.onclick = function (ev) {
+      if (ev.target === o && opts.closable !== false) {
+        closeOverlay();
+        if (opts.onClose) opts.onClose();
+      }
+    };
+    return box;
+  }
+
+  /* ---------------- 确认框 ---------------- */
+
+  /** 跟安卓一致的弹窗宽度：屏宽比例 + 上限（安卓 Dlg.java 里那段 setLayout） */
+  function fitWidth(ratio, cap) {
+    var vw = global.innerWidth || 390;
+    return Math.round(Math.min(vw * ratio, cap));
+  }
+
+  function fitHeight(ratio) {
+    var vh = global.innerHeight || 800;
+    return Math.round(vh * ratio);
+  }
+
+  function confirmBox(title, msg) {
+    return new Promise(function (resolve) {
+      var body = el('div');
+      body.appendChild(el('div', 'dlg-title', title));
+      var m = el('div', 'dlg-msg', msg || '');
+      body.appendChild(m);
+      dialog({
+        body: body,
+        bodyPad: false,
+        bdPad: false,
+        cls: 'confirmbox',
+        closable: false,
+        width: fitWidth(0.78, 320),
+        ftPad: '16px 18px 18px',
+        ftClass: 'gap16',
+        buttons: [
+          { label: '取消', cls: 'w110', onClick: function () { resolve(false); } },
+          { label: '确定', primary: true, cls: 'w110', onClick: function () { resolve(true); } }
+        ]
+      });
+    });
+  }
+
+  /* ---------------- 多字段输入框 ---------------- */
+
+  function inputDialog(title, fields, opts) {
+    opts = opts || {};
+    return new Promise(function (resolve) {
+      var body = el('div');
+      var inputs = [];
+      fields.forEach(function (f, i) {
+        var lab = el('div', 'f-label', f.label);
+        if (i === 0) lab.style.marginTop = '4px';
+        if (f.note) {
+          var note = el('span', 'f-def', f.note);
+          lab.appendChild(note);
+        }
+        body.appendChild(lab);
+        var inp = el('input', 'boxed f-input');
+        inp.value = f.value === undefined || f.value === null ? '' : String(f.value);
+        if (f.password) inp.type = 'password';
+        if (f.numeric) { inp.inputMode = 'decimal'; inp.setAttribute('inputmode', 'decimal'); }
+        if (f.hint) inp.placeholder = f.hint;
+        body.appendChild(inp);
+        inputs.push(inp);
+      });
+
+      dialog({
+        title: title,
+        body: body,
+        bodyPad: false,
+        bdPad: false,
+        closable: true,
+        width: fitWidth(0.82, 360),
+        ftPad: '10px 18px 14px',
+        buttons: [
+          { label: '取消', onClick: function () { resolve(null); } },
+          { spacer: true },
+          {
+            label: opts.okLabel || '保存',
+            primary: true,
+            noGap: true,
+            onClick: function () {
+              resolve(inputs.map(function (x) { return x.value.trim(); }));
+            }
+          }
+        ],
+        onClose: function () { resolve(null); }
+      });
+
+      if (inputs.length) {
+        setTimeout(function () { try { inputs[0].focus(); } catch (e) { /* ignore */ } }, 60);
+      }
+    });
+  }
+
+  /* ---------------- 选择列表（下拉/动作面板） ---------------- */
+
+  function pick(title, items, current) {
+    return new Promise(function (resolve) {
+      var body = el('div', 'actions');
+      var done = false;
+      items.forEach(function (it, i) {
+        var row = el('div', 'it' + (i === current ? ' on' : ''), it);
+        row.onclick = function () {
+          done = true;
+          closeOverlay();
+          resolve(i);
+        };
+        body.appendChild(row);
+      });
+      sheet({
+        title: title,
+        body: body,
+        closable: true,
+        onClose: function () { if (!done) resolve(-1); }
+      });
+    });
+  }
+
+  /* ---------------- 剪贴板 ---------------- */
+
+  async function copy(text) {
+    if (!text) return false;
+    var r = await A.Bridge.post('copy', { text: text });
+    return !!(r && r.ok);
+  }
+
+  async function paste() {
+    var r = await A.Bridge.post('paste', {});
+    return (r && r.text) || '';
+  }
+
+  /* ---------------- 长按 ---------------- */
+
+  function longPress(node, cb) {
+    var timer = null;
+    var start = null;
+    var firedAt = 0;
+    function fire() {
+      firedAt = Date.now();
+      if (global.navigator && navigator.vibrate) { try { navigator.vibrate(10); } catch (e) { /* ignore */ } }
+      cb();
+    }
+    function cancel() {
+      if (timer) { clearTimeout(timer); timer = null; }
+      start = null;
+    }
+    node.addEventListener('touchstart', function (ev) {
+      if (ev.touches.length !== 1) return;
+      start = { x: ev.touches[0].clientX, y: ev.touches[0].clientY };
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(function () { timer = null; fire(); }, 550);
+    }, { passive: true });
+    node.addEventListener('touchmove', function (ev) {
+      if (!start || !ev.touches.length) return;
+      var dx = Math.abs(ev.touches[0].clientX - start.x);
+      var dy = Math.abs(ev.touches[0].clientY - start.y);
+      if (dx > 12 || dy > 12) cancel();
+    }, { passive: true });
+    node.addEventListener('touchend', cancel, { passive: true });
+    node.addEventListener('touchcancel', cancel, { passive: true });
+    // 电脑上调试用
+    node.addEventListener('mousedown', function () {
+      timer = setTimeout(function () { timer = null; fire(); }, 550);
+    });
+    node.addEventListener('mouseup', cancel);
+    node.addEventListener('mouseleave', cancel);
+    // 长按触发后浏览器还会补一个 click：吞掉它，避免一次长按弹两个 toast
+    node.addEventListener('click', function (ev) {
+      if (firedAt && Date.now() - firedAt < 900) {
+        firedAt = 0;
+        ev.stopImmediatePropagation();
+        ev.preventDefault();
+      }
+    }, true);
+  }
+
+  /* 输入框获得焦点时把它滚到可见区域（键盘弹起遮挡的补救） */
+  document.addEventListener('focusin', function (ev) {
+    var t = ev.target;
+    if (!t || (t.tagName !== 'INPUT' && t.tagName !== 'TEXTAREA')) return;
+    setTimeout(function () {
+      try { t.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { /* ignore */ }
+    }, 320);
+  });
+
+  global.UI = {
+    el: el,
+    clear: clear,
+    toast: toast,
+    dialog: dialog,
+    sheet: sheet,
+    closeOverlay: closeOverlay,
+    confirm: confirmBox,
+    inputs: inputDialog,
+    pick: pick,
+    copy: copy,
+    paste: paste,
+    longPress: longPress,
+    fitWidth: fitWidth,
+    fitHeight: fitHeight
+  };
+})(window);
