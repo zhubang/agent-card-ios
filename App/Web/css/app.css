@@ -1,3 +1,4 @@
+/* r2 · 2026-12-01 · 尺寸照抄安卓 res/layout，改动见 README */
 /* 代理客户端 iOS —— 尺寸/字号/颜色全部照抄安卓 res/values 与 res/layout
    （1dp = 1px，1sp = 1px；每个数值后面注释里标了对应的安卓文件） */
 
@@ -250,7 +251,10 @@ input.boxed {
 .listinfo { font-size: 11px; color: var(--mid); padding: 8px 14px 4px; }
 
 .list { padding: 0 0 8px; }                    /* lvCards paddingBottom 8 */
-.item { margin: 6px 6px 0; }                   /* item_card margin 6 */
+.item {
+  margin: 6px 6px 0;                             /* item_card margin 6 */
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
 .item .body { display: flex; padding: 12px; }  /* item_card padding 12 */
 .item .top { display: flex; align-items: center; }
 .item .num { font-size: 14px; color: var(--ink); font-weight: 700; word-break: break-all; }
@@ -274,9 +278,9 @@ input.boxed {
 .detail .kv { display: flex; padding: 6px 0; }
 .detail .kv .k { width: 96px; flex: 0 0 96px; font-size: 12px; color: var(--mid); }
 .detail .kv .v { flex: 1 1 auto; font-size: 12px; color: var(--ink); text-align: right; word-break: break-all; }
-.detail .acts { display: flex; margin-top: 12px; }
-.detail .acts .btn { flex: 1 1 0; height: 40px; font-size: 13px; }
-.detail .acts .btn + .btn { margin-left: 10px; }
+.detail .dacts { display: flex; margin-top: 12px; }
+.detail .dacts .btn { flex: 1 1 0; height: 40px; font-size: 13px; }
+.detail .dacts .btn + .btn { margin-left: 10px; }
 
 /* 底部搜索条 + 灰横条 */
 .searchbar {
@@ -391,7 +395,10 @@ input.boxed {
 .dialog .hd .x.left { left: 6px; right: auto; }
 .dialog .hd.left { justify-content: flex-start; padding-left: 18px; font-size: 16px; color: var(--ink); }
 .dialog .line { height: 1px; background: var(--divider); flex: 0 0 auto; }
-.dialog .bd { padding: 0 18px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.dialog .bd {
+  padding: 0 18px; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  flex: 1 1 auto; min-height: 0;
+}
 .dialog .bd.nopad { padding: 0; }
 .dialog .ft { display: flex; align-items: center; padding: 14px 18px; flex: 0 0 auto; }
 .dialog .ft .btn { flex: 1 1 0; height: 42px; }
@@ -481,7 +488,12 @@ input.boxed {
 
 /* 余额流水：dialog_money_log.xml + item_money_log.xml */
 .ml-info { font-size: 11px; color: var(--mid); padding: 8px 16px 2px; }
-.ml-list { padding: 4px 10px; height: 250px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.ml-body { display: flex; flex-direction: column; height: 100%; }
+.ml-list {
+  flex: 1 1 auto; min-height: 0; padding: 4px 10px;
+  overflow-y: auto; -webkit-overflow-scrolling: touch;
+}
+.ml-hr { height: 1px; background: var(--divider); }
 .ml-pager { display: flex; align-items: center; padding: 10px 14px 12px; }
 .ml-pager .chip { flex: 1 1 0; height: 40px; font-size: 13px; }
 .ml-pager .pg { font-size: 11px; color: var(--mid); margin: 0 10px; white-space: nowrap; }

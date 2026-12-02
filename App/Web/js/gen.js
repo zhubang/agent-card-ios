@@ -384,7 +384,7 @@
 
     function resultDialog(qtyText, remarkText, batch, codes) {
       var body = UI.el('div');
-      body.style.paddingTop = '10px';
+      body.style.cssText = 'padding:10px 14px 0;';
       function line(k, v) {
         var row = UI.el('div', 'kvline');
         row.appendChild(UI.el('div', 'k', k));
@@ -409,7 +409,7 @@
         title: '卡密生成结果',
         body: body,
         bodyPad: false,
-        width: UI.fitWidth(0.72, 320),
+        width: UI.fitWidth(0.78, 320),
         ftPad: '14px 18px 18px',
         ftClass: 'gap10',
         buttons: [

@@ -60,7 +60,7 @@
     var btnSubs = actionRow('下级代理', false, 'act-subs');
     var btnLogout = actionRow('退出登录', true, 'act-logout');
 
-    el.appendChild(UI.el('div', 'version', '代理客户端 iOS v' + VERSION));
+    el.appendChild(UI.el('div', 'version', '代理客户端 iOS v' + VERSION + ' · r2'));
 
     var reintroWrap = UI.el('div', 'reintro');
     var btnReintro = UI.el('div', 'chip', '查看新手引导');
@@ -211,7 +211,7 @@
 
     function showMoneyLog(page) {
       // 结构照 dialog_money_log.xml：标题条(左对齐 16sp) / 分隔线 / 提示 / 列表 / 分页 / 关闭按钮
-      var body = UI.el('div');
+      var body = UI.el('div', 'ml-body');
       var info = UI.el('div', 'ml-info', '加载中…');
       body.appendChild(info);
 
@@ -225,6 +225,7 @@
       pager.appendChild(prev);
       pager.appendChild(pageText);
       pager.appendChild(next);
+      body.appendChild(UI.el('div', 'ml-hr'));
       body.appendChild(pager);
 
       var closeBtn = UI.el('div', 'ml-close', '关闭');

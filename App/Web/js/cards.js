@@ -341,7 +341,7 @@
       kv('到期时间', permanent ? '9999-12-30 00:00' : A.fmt.time(endRaw));
       var unWrap = kv('上次解绑', (!unRaw || unRaw === '0') ? '从未解绑' : A.fmt.time(unRaw));
 
-      var acts = UI.el('div', 'acts');
+      var acts = UI.el('div', 'dacts');
       var btnToggle = UI.el('button', 'btn ghost', off ? '启用' : '禁用');
       var btnUnbind = UI.el('button', 'btn ghost', '解绑');
       acts.appendChild(btnToggle);
