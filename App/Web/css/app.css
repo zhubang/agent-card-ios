@@ -1,4 +1,4 @@
-/* r8 · 2026-12-02 · 尺寸照抄安卓 res/layout，改动见 README */
+/* r9 · 2026-12-02 · 尺寸照抄安卓 res/layout，改动见 README */
 /* 代理客户端 iOS —— 尺寸/字号/颜色全部照抄安卓 res/values 与 res/layout
    （1dp = 1px，1sp = 1px；每个数值后面注释里标了对应的安卓文件） */
 
@@ -464,9 +464,8 @@ input.boxed {
 .sheet {
   width: 100%; background: #fff; border-radius: 20px 20px 0 0; display: flex; flex-direction: column;
   max-height: 88%; padding-bottom: calc(10px + env(safe-area-inset-bottom));
-  animation: rise .22s ease-out;
+  will-change: transform;
 }
-@keyframes rise { from { transform: translateY(60px); opacity: .6; } to { transform: translateY(0); opacity: 1; } }
 .sheet .grab { height: 20px; display: flex; align-items: center; justify-content: center; padding-top: 8px; }
 .sheet .grab i { width: 68px; height: 5px; border-radius: 3px; background: var(--handle); }
 .sheet .hd {

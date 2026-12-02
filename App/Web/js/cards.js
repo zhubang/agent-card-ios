@@ -59,14 +59,44 @@
     bar.appendChild(wrapbox);
     var btnSearch = UI.el('div', 'chip search', '搜索');
     bar.appendChild(btnSearch);
-    host.appendChild(bar);
 
     /* ---------- 底部把手（统计） ---------- */
     var handle = UI.el('div', 'handle');
     handle.setAttribute('data-t', 'stats-handle');
     var handleBar = UI.el('div', 'bar');
     handle.appendChild(handleBar);
-    host.appendChild(handle);
+
+    // 安卓 SwipeUpArea：搜索条 + 灰条这一整块，任意位置往上滑都弹统计
+    var bottomZone = UI.el('div', 'bottomzone');
+    bottomZone.appendChild(bar);
+    bottomZone.appendChild(handle);
+    host.appendChild(bottomZone);
+
+    (function () {
+      var sy = 0;
+      var sx = 0;
+      var fired = false;
+      function onStart(ev) {
+        var t = ev.touches ? ev.touches[0] : ev;
+        sy = t.clientY;
+        sx = t.clientX;
+        fired = false;
+      }
+      function onMove(ev) {
+        if (fired) return;
+        var t = ev.touches ? ev.touches[0] : ev;
+        var dy = sy - t.clientY;              // 上滑为正
+        var dx = Math.abs(t.clientX - sx);
+        if (dy > 16 && dy > dx) {
+          fired = true;
+          showStats();
+        }
+      }
+      bottomZone.addEventListener('touchstart', onStart, { passive: true });
+      bottomZone.addEventListener('touchmove', onMove, { passive: true });
+      bottomZone.addEventListener('mousedown', onStart);
+      bottomZone.addEventListener('mousemove', onMove);
+    })();
 
     /* ---------- 状态 ---------- */
     var iUse = 0;

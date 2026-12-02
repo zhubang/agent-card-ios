@@ -35,13 +35,32 @@
     return document.getElementById('overlay');
   }
 
-  function closeOverlay() {
-    var o = overlay();
-    if (!o) return;
+  function hardHide(o) {
     o.classList.add('hidden');
     o.classList.remove('sheet-wrap');
     o.onclick = null;
+    o.style.transition = '';
+    o.style.opacity = '';
     clear(o);
+  }
+
+  function closeOverlay() {
+    var o = overlay();
+    if (!o) return;
+    var box = o.querySelector ? o.querySelector('.sheet') : null;
+    // 底部浮层：先播 180ms 滑出动画再收（安卓 closeSheet）
+    if (box && box.__anim && !box.__closing) {
+      box.__closing = true;
+      var h = box.offsetHeight || 400;
+      box.style.transition = 'transform 180ms ease-in';
+      box.style.transform = 'translateY(' + (h + 80) + 'px)';
+      o.style.transition = 'opacity 180ms';
+      o.style.opacity = '0';
+      setTimeout(function () { hardHide(o); }, 190);
+      return;
+    }
+    if (box && box.__closing) return;
+    hardHide(o);
   }
 
   /* ---------------- 居中对话框 ---------------- */
@@ -173,6 +192,63 @@
         if (opts.onClose) opts.onClose();
       }
     };
+
+    // ---- 入场动画：从底部滑上来 + 背景淡入（安卓 translationY(h+80) → 0 / 220ms） ----
+    box.__anim = true;
+    var openH = box.offsetHeight || 400;
+    o.style.transition = 'none';
+    o.style.opacity = '0';
+    box.style.transition = 'none';
+    box.style.transform = 'translateY(' + (openH + 80) + 'px)';
+    requestAnimationFrame(function () {
+      if (box.__closing) return;
+      o.style.transition = 'opacity 200ms';
+      o.style.opacity = '1';
+      box.style.transition = 'transform 220ms ease-out';
+      box.style.transform = 'translateY(0)';
+    });
+
+    // ---- 任意位置下滑关闭，跟手位移（安卓 SwipeDownSheet） ----
+    var sy = 0;
+    var sx = 0;
+    var dragging = false;
+    function tstart(ev) {
+      if (box.__closing) return;
+      var t = ev.touches ? ev.touches[0] : ev;
+      sy = t.clientY;
+      sx = t.clientX;
+      dragging = false;
+      box.style.transition = 'none';
+    }
+    function tmove(ev) {
+      if (box.__closing) return;
+      var t = ev.touches ? ev.touches[0] : ev;
+      var dy = t.clientY - sy;
+      var dx = Math.abs(t.clientX - sx);
+      if (!dragging) {
+        if (dy > 8 && dy > dx) dragging = true;
+        else return;
+      }
+      if (dy > 0) {
+        if (ev.cancelable) ev.preventDefault();
+        box.style.transform = 'translateY(' + dy + 'px)';
+      }
+    }
+    function tend(ev) {
+      if (box.__closing) return;
+      var t = (ev.changedTouches && ev.changedTouches[0]) || (ev.touches && ev.touches[0]) || ev;
+      if (!dragging) { box.style.transition = ''; return; }
+      dragging = false;
+      var dy = t.clientY - sy;
+      var h = box.offsetHeight || 400;
+      if (dy > h * 0.18 || dy > 140) { closeOverlay(); return; }
+      box.style.transition = 'transform 160ms ease-out';
+      box.style.transform = 'translateY(0)';
+    }
+    box.addEventListener('touchstart', tstart, { passive: true });
+    box.addEventListener('touchmove', tmove, { passive: false });
+    box.addEventListener('touchend', tend);
+    box.addEventListener('touchcancel', tend);
     return box;
   }
 
