@@ -28,6 +28,9 @@
         out.push({ id: id, name: nm ? nm : ('应用 ' + id) });
       });
       store.apps = out;
+      try {
+        A.Prefs.set('apps_cache', JSON.stringify(out));
+      } catch (e) { /* ignore */ }
       if (out.length) {
         var cur = A.Ses.curApp();
         var found = false;
@@ -37,6 +40,19 @@
         if (!cur || !found) A.Ses.setCurApp(out[0].id);
       }
       return out;
+    },
+    /** 冷启动：先用上次缓存的应用列表把「当前应用」名字填上（安卓把 appNames 复用同理） */
+    seed: function () {
+      if (store.apps) return store.apps;
+      try {
+        var raw = A.Prefs.get('apps_cache', '');
+        if (!raw) return [];
+        var arr = typeof raw === 'string' ? JSON.parse(raw) : raw;
+        if (arr && arr.length) store.apps = arr;
+        return store.apps || [];
+      } catch (e) {
+        return [];
+      }
     },
     appName(id) {
       var list = store.list();

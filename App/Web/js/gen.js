@@ -133,6 +133,35 @@
 
     /* ---------------- 渲染 ---------------- */
 
+    /** 还没数据时先摆个骨架（安卓 showSkeleton：公告卡和类型区各一行「加载中…」） */
+    function showSkeleton() {
+      UI.clear(noticeCard);
+      UI.clear(noticePlain);
+      noticePlain.classList.add('hidden');
+      noticeCard.classList.remove('hidden');
+      var t = UI.el('div', '', '加载中…');
+      t.style.cssText = 'font-size:13px;color:#6b7280;text-align:center;padding:14px 0;';
+      noticeCard.appendChild(t);
+
+      UI.clear(types);
+      var t2 = UI.el('div', '', '加载中…');
+      t2.style.cssText = 'font-size:13px;color:#6b7280;text-align:center;padding:14px 0;flex:1 1 auto;';
+      types.appendChild(t2);
+      priceLine.textContent = '单价：—';
+    }
+
+    /** 冷启动第一帧：有缓存就先渲染，没有就骨架屏（不等网络） */
+    function boot() {
+      A.store.seed();
+      updateAppSub();
+      var cur = A.Ses.curApp();
+      if (cur) {
+        var cached = readCache(cur);
+        if (cached) { applyData(cached); return; }
+      }
+      showSkeleton();
+    }
+
     function renderTypes() {
       UI.clear(types);
       visible.forEach(function (type) {
@@ -210,7 +239,7 @@
     function updateAppSub() {
       var cur = A.Ses.curApp();
       var idx = appIds.indexOf(cur);
-      var nm = idx >= 0 ? appNames[idx] : '';
+      var nm = idx >= 0 ? appNames[idx] : A.store.appName(cur);
       appsub.textContent = '当前应用：' + (nm ? nm : '（未选择）') + '  #' + (cur || '-');
     }
 
@@ -605,6 +634,7 @@
     async function onShow() {
       if (!started) {
         started = true;
+        boot();                 // 先出缓存/骨架，再走网络
         await loadApps();
         return;
       }
