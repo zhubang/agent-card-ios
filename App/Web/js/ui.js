@@ -434,6 +434,8 @@
   }
 
   function dropdown(anchor, items, selected, onPick) {
+    // 点同一个锚点：收起（再点一次开关的效果）
+    if (curDrop && curDrop.__anchor === anchor) { closeDropdown(); return null; }
     closeDropdown();
     if (!anchor || !items || !items.length) return;
     var r = anchor.getBoundingClientRect();
@@ -442,6 +444,7 @@
     box.style.top = (r.bottom + 2) + 'px';
     box.style.width = r.width + 'px';
     box.style.maxHeight = '262px';
+    box.__anchor = anchor;
 
     items.forEach(function (txt, i) {
       var row = el('div', 'row' + (i === selected ? ' on' : ''), txt);

@@ -124,26 +124,30 @@
     btnSearch.setAttribute('data-t', 'search');
     btnPaste.setAttribute('data-t', 'paste');
 
-    fUse.onclick = async function () {
-      var i = await UI.pick('使用状态', USE_NAME, iUse);
-      if (i < 0) return;
-      iUse = i;
-      updateChips();
-      load(true);
+    // 跟制卡页数量/时长一样：下拉贴在胶囊下沿展开（不是屏幕底部的选择器）
+    fUse.onclick = function () {
+      UI.dropdown(fUse, USE_NAME, iUse, function (i) {
+        if (i === iUse) return;
+        iUse = i;
+        updateChips();
+        load(true);
+      });
     };
-    fExp.onclick = async function () {
-      var i = await UI.pick('到期状态', EXP_NAME, iExp);
-      if (i < 0) return;
-      iExp = i;
-      updateChips();
-      load(true);
+    fExp.onclick = function () {
+      UI.dropdown(fExp, EXP_NAME, iExp, function (i) {
+        if (i === iExp) return;
+        iExp = i;
+        updateChips();
+        load(true);
+      });
     };
-    fDis.onclick = async function () {
-      var i = await UI.pick('禁用状态', DIS_NAME, iDis);
-      if (i < 0) return;
-      iDis = i;
-      updateChips();
-      load(true);
+    fDis.onclick = function () {
+      UI.dropdown(fDis, DIS_NAME, iDis, function (i) {
+        if (i === iDis) return;
+        iDis = i;
+        updateChips();
+        load(true);
+      });
     };
 
     /* ---------- 载入 ---------- */
