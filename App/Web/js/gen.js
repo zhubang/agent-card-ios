@@ -22,32 +22,48 @@
     var appsub = UI.el('div', 'appsub', '当前应用：（未选择）');
     el.appendChild(appsub);
 
-    /* 数量 */
+    /* 数量：左边 56dp 手输，右边空白/箭头点开下拉 */
     var rowNum = UI.el('div', 'field');
     rowNum.appendChild(UI.el('label', '', '数量'));
-    var boxNum = UI.el('div', 'box value');
+    var boxNum = UI.el('div', 'box num');
     boxNum.setAttribute('data-t', 'num');
-    var numText = UI.el('span', '', '1');
-    boxNum.appendChild(numText);
-    boxNum.appendChild(UI.el('span', 'chev', '▾'));
+    var etNum = UI.el('input', 'numin');
+    etNum.value = '1';
+    etNum.setAttribute('inputmode', 'numeric');
+    etNum.setAttribute('maxlength', '6');
+    boxNum.appendChild(etNum);
+    boxNum.appendChild(UI.el('div', 'sep'));
+    var tapNum = UI.el('div', 'tap');
+    boxNum.appendChild(tapNum);
+    boxNum.appendChild(UI.el('div', 'chev', '▾'));
     rowNum.appendChild(boxNum);
     el.appendChild(rowNum);
     el.appendChild(UI.el('div', 'divider'));
 
-    /* 时长 + 单位 */
+    /* 时长 + 单位：结构跟数量格一样 */
     var rowVal = UI.el('div', 'field');
     rowVal.appendChild(UI.el('label', '', '时长'));
-    var boxVal = UI.el('div', 'box value');
+    var boxVal = UI.el('div', 'box num');
     boxVal.setAttribute('data-t', 'val');
-    var valText = UI.el('span', '', '1');
-    boxVal.appendChild(valText);
-    boxVal.appendChild(UI.el('span', 'chev', '▾'));
+    var etVal = UI.el('input', 'numin');
+    etVal.value = '1';
+    etVal.setAttribute('inputmode', 'numeric');
+    etVal.setAttribute('maxlength', '6');
+    boxVal.appendChild(etVal);
+    boxVal.appendChild(UI.el('div', 'sep'));
+    var tapVal = UI.el('div', 'tap');
+    boxVal.appendChild(tapVal);
+    boxVal.appendChild(UI.el('div', 'chev', '▾'));
     rowVal.appendChild(boxVal);
-    var boxUnit = UI.el('div', 'box value');
+
+    var boxUnit = UI.el('div', 'box unit');
     boxUnit.setAttribute('data-t', 'unit');
-    var unitText = UI.el('span', '', '小时');
-    boxUnit.appendChild(unitText);
-    boxUnit.appendChild(UI.el('span', 'chev', '▾'));
+    var tvUnit = UI.el('span', 'tvunit', '小时');
+    boxUnit.appendChild(tvUnit);
+    boxUnit.appendChild(UI.el('div', 'sep'));
+    var tapUnit = UI.el('div', 'tap');
+    boxUnit.appendChild(tapUnit);
+    boxUnit.appendChild(UI.el('div', 'chev', '▾'));
     rowVal.appendChild(boxUnit);
     el.appendChild(rowVal);
     el.appendChild(UI.el('div', 'divider'));
@@ -187,7 +203,8 @@
     function applyType(type) {
       selType = type;
       renderTypes();
-      valText.textContent = '1';
+      tvUnit.textContent = Kinds.label(type);
+      etVal.value = '1';
     }
 
     function updateAppSub() {
@@ -361,24 +378,96 @@
 
     /* ---------------- 下拉 ---------------- */
 
-    async function pickNumber(target) {
-      var items = ['1', '2', '3', '4', '5'];
-      var cur = target.textContent.trim();
-      var idx = items.indexOf(cur);
-      var pick = await UI.pick('数量', items, idx < 0 ? 0 : idx);
-      if (pick < 0) return;
-      target.textContent = items[pick];
+    /* ---------------- 数量/时长：手输 + 贴控件下拉（照 4.9.38） ---------------- */
+
+    var NUM_PRESETS = [1, 2, 3, 4, 5];
+
+    function sanitizeDigits(str) {
+      return String(str || '').replace(/[^0-9]/g, '');
     }
 
-    boxNum.onclick = function () { pickNumber(numText); };
-    boxVal.onclick = function () { pickNumber(valText); };
-    boxUnit.onclick = async function () {
-      var items = visible.map(function (t) { return Kinds.label(t); });
-      var cur = visible.indexOf(selType);
-      var pick = await UI.pick('时长单位', items, cur < 0 ? 0 : cur);
-      if (pick < 0) return;
-      applyType(visible[pick]);
-    };
+    function clampCount(str, max) {
+      var v = parseInt(sanitizeDigits(str), 10);
+      if (!isFinite(v) || v <= 0) return '1';
+      if (max && v > max) return String(max);
+      return String(v);
+    }
+
+    /** 手输的值排第一项，其余按前缀过滤 */
+    function filteredNums(typed) {
+      var list = [];
+      var t = typed.trim();
+      if (t.length > 0) {
+        var isPreset = false;
+        NUM_PRESETS.forEach(function (p) { if (String(p) === t) isPreset = true; });
+        if (!isPreset) list.push(t);
+      }
+      NUM_PRESETS.forEach(function (p) {
+        var v = String(p);
+        if (t.length === 0 || v.indexOf(t) === 0 || v === t) list.push(v);
+      });
+      if (!list.length) {
+        NUM_PRESETS.forEach(function (p) { list.push(String(p)); });
+      }
+      return list;
+    }
+
+    function showNumDropdown(box, input, max) {
+      var typed = input.value.trim();
+      var items = filteredNums(typed);
+      var sel = items.indexOf(typed);
+      if (sel < 0) sel = 0;
+      UI.dropdown(box, items, sel, function (i) {
+        input.value = items[i];
+      });
+    }
+
+    function showUnitDropdown() {
+      var types = visible.length ? visible : Kinds.TYPES.slice(0);
+      var items = types.map(function (t) { return Kinds.label(t); });
+      var sel = types.indexOf(selType);
+      if (sel < 0) sel = 0;
+      UI.dropdown(boxUnit, items, sel, function (i) {
+        if (types[i] !== selType) applyType(types[i]);
+      });
+    }
+
+    function bindNum(box, input, max) {
+      input.addEventListener('focus', function () {
+        setTimeout(function () {
+          input.value = '';
+          showNumDropdown(box, input, max);
+        }, 0);
+      });
+      input.addEventListener('input', function () {
+        var d = sanitizeDigits(input.value);
+        if (max && d && parseInt(d, 10) > max) d = String(max);
+        if (d !== input.value) input.value = d;
+        showNumDropdown(box, input, max);
+      });
+      input.addEventListener('blur', function () {
+        input.value = clampCount(input.value, max);
+      });
+      function openFromBox(ev) {
+        if (ev.target === input) return;
+        UI.closeDropdown();
+        try { input.blur(); } catch (e) { /* ignore */ }
+        showNumDropdown(box, input, max);
+      }
+      tapNum && box === boxNum ? (tapNum.onclick = openFromBox) : (tapVal.onclick = openFromBox);
+      box.addEventListener('click', openFromBox);
+    }
+
+    bindNum(boxNum, etNum, 10);
+    bindNum(boxVal, etVal, 0);
+    [tapUnit, boxUnit].forEach(function (n) {
+      if (!n) return;
+      n.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        UI.closeDropdown();
+        showUnitDropdown();
+      });
+    });
 
     /* ---------------- 提交 ---------------- */
 
@@ -435,9 +524,10 @@
       var appid = A.Ses.curApp();
       if (!appid) { setTip('还没有选应用'); return; }
 
-      var num = parseInt(numText.textContent.trim(), 10);
+      var num = parseInt(sanitizeDigits(etNum.value), 10);
       if (!isFinite(num) || num <= 0) { setTip('数量要填正整数'); return; }
-      var value = parseInt(valText.textContent.trim(), 10);
+      if (num > 10) { setTip('数量最多 10'); etNum.value = '10'; return; }
+      var value = parseInt(sanitizeDigits(etVal.value), 10);
       if (!isFinite(value) || value <= 0) value = 1;
 
       var remarks = remark.value.trim();

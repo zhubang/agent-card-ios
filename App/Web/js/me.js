@@ -60,7 +60,7 @@
     var btnSubs = actionRow('下级代理', false, 'act-subs');
     var btnLogout = actionRow('退出登录', true, 'act-logout');
 
-    el.appendChild(UI.el('div', 'version', '代理客户端 iOS v' + VERSION + ' · r3'));
+    el.appendChild(UI.el('div', 'version', '代理客户端 iOS v' + VERSION + ' · r5'));
 
     var reintroWrap = UI.el('div', 'reintro');
     var btnReintro = UI.el('div', 'chip', '查看新手引导');

@@ -347,6 +347,59 @@
     }, true);
   }
 
+
+  /* ---------------- 贴控件下沿的下拉（安卓 Ui.dropdown） ---------------- */
+
+  var curDrop = null;
+
+  function closeDropdown() {
+    if (curDrop && curDrop.parentNode) curDrop.parentNode.removeChild(curDrop);
+    curDrop = null;
+  }
+
+  function dropdown(anchor, items, selected, onPick) {
+    closeDropdown();
+    if (!anchor || !items || !items.length) return;
+    var r = anchor.getBoundingClientRect();
+    var box = el('div', 'dropdown');
+    box.style.left = r.left + 'px';
+    box.style.top = (r.bottom + 2) + 'px';
+    box.style.width = r.width + 'px';
+    box.style.maxHeight = '262px';
+
+    items.forEach(function (txt, i) {
+      var row = el('div', 'row' + (i === selected ? ' on' : ''), txt);
+      var picked = false;
+      function pick(ev) {
+        if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+        if (picked) return;
+        picked = true;
+        closeDropdown();
+        if (onPick) onPick(i);
+      }
+      row.addEventListener('touchstart', pick, { passive: false });
+      row.onclick = pick;
+      box.appendChild(row);
+    });
+
+    document.body.appendChild(box);
+    var rect = box.getBoundingClientRect();
+    if (rect.bottom > (global.innerHeight || 800) - 8) {
+      var upTop = r.top - 2 - Math.min(rect.height, 262);
+      box.style.top = Math.max(8, upTop) + 'px';
+    }
+    curDrop = box;
+    return box;
+  }
+
+  document.addEventListener('touchstart', function (ev) {
+    if (curDrop && !curDrop.contains(ev.target)) closeDropdown();
+  }, { passive: true });
+  document.addEventListener('mousedown', function (ev) {
+    if (curDrop && !curDrop.contains(ev.target)) closeDropdown();
+  });
+  global.addEventListener('scroll', closeDropdown, true);
+
   /* 输入框获得焦点时把它滚到可见区域（键盘弹起遮挡的补救） */
   document.addEventListener('focusin', function (ev) {
     var t = ev.target;
@@ -369,6 +422,8 @@
     copy: copy,
     paste: paste,
     longPress: longPress,
+    dropdown: dropdown,
+    closeDropdown: closeDropdown,
     fitWidth: fitWidth,
     fitHeight: fitHeight
   };

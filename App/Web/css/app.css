@@ -1,4 +1,4 @@
-/* r3 · 2026-12-02 · 尺寸照抄安卓 res/layout，改动见 README */
+/* r5 · 2026-12-02 · 尺寸照抄安卓 res/layout，改动见 README */
 /* 代理客户端 iOS —— 尺寸/字号/颜色全部照抄安卓 res/values 与 res/layout
    （1dp = 1px，1sp = 1px；每个数值后面注释里标了对应的安卓文件） */
 
@@ -113,7 +113,7 @@ input.boxed {
 .types { flex: 1 1 auto; display: flex; flex-wrap: wrap; min-width: 0; }
 .types .t {
   width: 25%; display: flex; align-items: center; padding: 3px 0;
-  font-size: 13px; color: var(--body);
+  font-size: 15px; color: var(--body);
 }
 .types .t i {
   width: 16px; height: 16px; border-radius: 50%; border: 1px solid var(--boxline);
@@ -171,6 +171,37 @@ input.boxed {
   line-height: 1.6; white-space: pre-wrap;
 }
 .appsub { font-size: 11px; color: var(--low); padding: 2px 16px; }
+
+
+/* ---------- 数量 / 时长 / 单位 格子（照 4.9.38 gen.xml） ---------- */
+.box.num, .box.unit { padding-right: 0; }
+.box .numin {
+  width: 56px; flex: 0 0 56px; height: 100%; border: 0; background: transparent;
+  font-size: 14px; color: var(--body); padding: 0 4px 0 0;
+}
+.box .tvunit {
+  width: 56px; flex: 0 0 56px; font-size: 14px; color: var(--body);
+  padding-right: 2px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+}
+.box .sep {
+  width: 1px; flex: 0 0 1px; height: 16px; background: var(--divider);
+  margin: 0 6px 0 2px;
+}
+.box .tap { flex: 2 1 0; align-self: stretch; }
+.box.unit .tap { flex: 1 1 0; }
+.box .chev { padding: 0 8px 0 4px; font-size: 12px; color: var(--low); }
+
+/* 贴控件下沿的下拉（Ui.dropdown） */
+.dropdown {
+  position: fixed; z-index: 80; background: #fff; border: 1px solid var(--boxline);
+  border-radius: 12px; padding: 4px 0; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  box-shadow: 0 6px 18px rgba(17, 24, 39, .10);
+}
+.dropdown .row {
+  height: 42px; display: flex; align-items: center; padding: 0 14px;
+  font-size: 14px; color: var(--body);
+}
+.dropdown .row.on { color: var(--brand); font-weight: 700; }
 
 /* ---------- 按钮 / 小组件 ---------- */
 
@@ -457,7 +488,8 @@ input.boxed {
   background: #fafbfd; border: 1px solid var(--divider); border-radius: 10px; padding: 10px;
   font-family: ui-monospace, Menlo, Monaco, "Courier New", monospace;
   font-size: 13px; color: var(--ink); white-space: pre-wrap; word-break: break-all;
-  max-height: 34vh; overflow-y: auto; line-height: 1.6;
+  /* 固定最小高度：1 条卡密也占 3 行的高度，不会忽长忽短；超过 3 行内部滚动 */
+  min-height: 84px; max-height: 34vh; overflow-y: auto; line-height: 1.62;
   -webkit-user-select: text; user-select: text;
 }
 
