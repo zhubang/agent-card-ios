@@ -449,6 +449,26 @@
 
     /* ---------- 统计浮层 ---------- */
 
+    /* ---------------- 统计浮层（带缓存，安卓 stats_<appid>） ---------------- */
+
+    function statsKey(appid) { return 'stats_' + appid; }
+
+    function readStats(appid) {
+      try {
+        var raw = A.Prefs.get(statsKey(appid), '');
+        if (!raw) return null;
+        return typeof raw === 'string' ? JSON.parse(raw) : raw;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function writeStats(appid, payload) {
+      try {
+        A.Prefs.set(statsKey(appid), JSON.stringify(payload));
+      } catch (e) { /* ignore */ }
+    }
+
     async function showStats() {
       var appid = A.Ses.curApp();
       if (!appid) { UI.toast('还没选应用'); return; }
@@ -485,7 +505,40 @@
       var appLine = UI.el('div', 'stats-app');
       body.appendChild(appLine);
 
-      var infoLine = rangeLine;
+      /** 把一份统计结果铺到浮层上（缓存的和最新的都走这里） */
+      function fill(p, refreshing) {
+        if (!p) return;
+        var n = p.total || 0;
+        rangeLine.textContent = refreshing ? '更新中…' : ('更新完成，共 ' + n + ' 条');
+        nUsed.textContent = String(p.used || 0);
+        nAlive.textContent = String(Math.max(0, n - (p.exp || 0)));
+        nExp.textContent = String(p.exp || 0);
+        appLine.textContent = '应用：' + (p.app || '通用');
+
+        UI.clear(rowsBox);
+        A.Kinds.TYPES.forEach(function (t) {
+          if (A.hiddenFlag(p.hide, t)) return;
+          var tot = (p.t && p.t[t]) || 0;
+          var exp = (p.x && p.x[t]) || 0;
+          if (!tot) return;
+          var tr = UI.el('div', 'tr');
+          tr.appendChild(UI.el('span', '', A.Kinds.label(t)));
+          var s1 = UI.el('span', '', String(Math.max(0, tot - exp)));
+          s1.style.color = COLOR.ok;
+          tr.appendChild(s1);
+          var s2 = UI.el('span', '', String(exp));
+          s2.style.color = COLOR.danger;
+          tr.appendChild(s2);
+          var s3 = UI.el('span', '', String(tot));
+          s3.style.color = COLOR.brand;
+          tr.appendChild(s3);
+          rowsBox.appendChild(tr);
+        });
+      }
+
+      // 先拿上次的缓存铺满，标题写「更新中…」（安卓 statsCacheGet）
+      var cached = readStats(appid);
+      if (cached) fill(cached, true);
 
       // 安卓 sheet_stats 只有标题 + ✕，没有底部按钮，这里保持一致
       UI.sheet({
@@ -539,33 +592,18 @@
         if (nm) appName = nm;
       } catch (e) { /* ignore */ }
 
-      var fTotal = total > 0 ? total : all.length;
-      infoLine.textContent = '共 ' + fTotal + ' 条';
-      nUsed.textContent = String(used);
-      nAlive.textContent = String(Math.max(0, fTotal - expired));
-      nExp.textContent = String(expired);
-      appLine.textContent = '应用：' + appName;
-
-      UI.clear(rowsBox);
-      A.Kinds.TYPES.forEach(function (t) {
-        if (A.hiddenFlag(hide, t)) return;
-        var tot = typeTotal[t] || 0;
-        var usd = typeUsed[t] || 0;
-        var exp = typeExp[t] || 0;
-        if (tot === 0) return;
-        var tr = UI.el('div', 'tr');
-        tr.appendChild(UI.el('span', '', A.Kinds.label(t)));
-        var s1 = UI.el('span', '', String(Math.max(0, tot - exp)));
-        s1.style.color = COLOR.ok;
-        tr.appendChild(s1);
-        var s2 = UI.el('span', '', String(exp));
-        s2.style.color = COLOR.danger;
-        tr.appendChild(s2);
-        var s3 = UI.el('span', '', String(tot));
-        s3.style.color = COLOR.brand;
-        tr.appendChild(s3);
-        rowsBox.appendChild(tr);
-      });
+      var payload = {
+        total: total > 0 ? total : all.length,
+        used: used,
+        exp: expired,
+        app: appName,
+        t: typeTotal,
+        u: typeUsed,
+        x: typeExp,
+        hide: hide
+      };
+      fill(payload, false);        // 更新完成，共 N 条
+      writeStats(appid, payload);  // 写回缓存
     }
 
     handle.onclick = function () { showStats(); };

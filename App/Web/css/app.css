@@ -1,4 +1,4 @@
-/* r9 · 2026-12-02 · 尺寸照抄安卓 res/layout，改动见 README */
+/* r10 · 2026-12-02 · 尺寸照抄安卓 res/layout，改动见 README */
 /* 代理客户端 iOS —— 尺寸/字号/颜色全部照抄安卓 res/values 与 res/layout
    （1dp = 1px，1sp = 1px；每个数值后面注释里标了对应的安卓文件） */
 
@@ -272,13 +272,14 @@ input.boxed {
 
 /* ---------- 卡密：cards.xml + item_card.xml ---------- */
 
-.filters { display: flex; padding: 10px 10px 0; }
-.filters .chip {                   /* boxFUse：weight1、h34、bg_box（白底 10 圆角 box_line 描边） */
-  flex: 1 1 0; height: 34px; font-size: 12px; border-radius: 10px;
+.filters { display: flex; padding: 10px 16px 0; }   /* 行内边距 16dp（整排变窄） */
+.filters .chip {                   /* boxFUse：weight1、h40、13sp、bg_box */
+  flex: 1 1 0; height: 40px; font-size: 13px; border-radius: 10px;
   background: #fff; border: 1px solid var(--boxline); color: var(--body);
   justify-content: center; padding: 0 4px;
 }
-.filters .chip + .chip { margin-left: 6px; }   /* marginLeft 6 */
+.filters .chip .tri { font-size: 10px; margin-left: 4px; }   /* 箭头 10dp + marginLeft 4 */
+.filters .chip + .chip { margin-left: 10px; }   /* marginLeft 10 */
 .listinfo { font-size: 11px; color: var(--mid); padding: 8px 14px 4px; }
 
 .list { padding: 0 0 8px; }                    /* lvCards paddingBottom 8 */
